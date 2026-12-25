@@ -1,6 +1,6 @@
 # Windows-release en beheer
 
-**Wil je alleen installeren?** Download de [setup van versie 1.0.0](https://github.com/goranvdl/VideoHaler/releases/download/v1.0.0/VideoHaler-Setup-1.0.0-x64.exe) en volg de [gebruikershandleiding](GEBRUIK.md). Voor de bouw van een eigen versie begin je hieronder.
+De broncode is openbaar. De installer van 1.0.0 staat als concept op GitHub. Volg de [ontwikkelgids](ONTWIKKELEN.md) voor een snelle start of gebruik de stappen hieronder. Na de bouw kun je verder met de [gebruikershandleiding](GEBRUIK.md).
 
 Deze procedure maakt een lokale, persoonlijke testbuild. Er wordt niets gepubliceerd. De eerste build gebruikte Windows 11 x64, PowerShell 7.6.9, Rust 1.101.0, MSVC 14.44.35207, Windows SDK 10.0.26100.0 en NSIS 3.13 Unicode. De exacte binaire versies, controlesommen en importtabellen staan na een geslaagde build in `dist/versions.json`.
 
@@ -31,11 +31,11 @@ Het script stopt bij fouten, zet de vorige gelijknamige uitvoer apart onder `.ca
 - `scripts/notices.ps1` maakt een licentie-inventaris voor de Windows-afhankelijkheden. `scripts/package.ps1` stelt een expliciete bestandslijst samen. NSIS maakt zowel de installatie- als verwijdercode. `scripts/test-install.ps1` controleert een eerdere proefverpakking met dezelfde app, de bezetmelding, terugzetten bij een geblokkeerde wissel, reparatie, upgrade, herinstallatie, snelkoppelingen, register, stille verwijdering en hashes van een onbekend bestand, voorkeuren en testmedia.
 - De app gebruikt statische MSVC-koppeling. Het bouwscript inventariseert reguliere en vertraagde imports. Dynamisch geladen onderdelen, ingebedde Python-DLL’s en grafische stuurprogramma’s vereisen aanvullend de proef op een schone machine.
 
-Voor herhaling zonder extra downloads moeten de Cargo-cache, de vaste toolchain, de C++-omgeving en alle downloads uit `installer/toolchain.json` in `.cache` aanwezig zijn. Gebruik na een geslaagde bouw `.\scripts\build-release.ps1 -Offline`. Windows moet de keten van Deno's Authenticode-certificaat kunnen valideren. De controle blijft ingeschakeld. De handmatig te starten [Windows-workflow](../.github/workflows/windows.yml) bewaart de setup, controlesommen, versies en het gegenereerde testrapport zeven dagen als interne artefacten. Gebruik deze uitsluitend in een geautoriseerde private omgeving.
+Voor herhaling zonder extra downloads moeten de Cargo-cache, de vaste toolchain, de C++-omgeving en alle downloads uit `installer/toolchain.json` in `.cache` aanwezig zijn. Gebruik na een geslaagde bouw `.\scripts\build-release.ps1 -Offline`. Windows moet de keten van Deno's Authenticode-certificaat kunnen valideren. De controle blijft ingeschakeld.
 
 ## Handmatig bouwen op GitHub
 
-Open [Actions → VideoHaler Windows x64](https://github.com/goranvdl/VideoHaler/actions/workflows/windows.yml), kies **Run workflow**, selecteer de gewenste branch en bevestig. Open na afloop de geslaagde run en download **VideoHaler-x64-intern** onder **Artifacts**. Pak het archief uit en controleer de setup met de meegeleverde SHA-256. Elke bouw heeft zijn eigen controlesommen. De workflow maakt geen release en wijzigt geen tags.
+Met schrijfrechten kun je de [Windows-workflow](../.github/workflows/windows.yml) starten. Open [Actions → VideoHaler Windows x64](https://github.com/goranvdl/VideoHaler/actions/workflows/windows.yml), kies **Run workflow**, selecteer de gewenste branch en bevestig. Bekijk de controle- en testresultaten in het logboek van de run. In een openbare repository slaat de workflow het uploaden van de installer over. Alleen in een privérepository bewaart de workflow de setup en de bijbehorende controles zeven dagen als **VideoHaler-x64-intern** onder **Artifacts**. De workflow maakt geen release en wijzigt geen tags.
 
 ## Installatie, reparatie en herstel
 
@@ -87,7 +87,7 @@ De appkopie, via `!uninstfinalize` de verwijderaar en daarna de volledige setup 
 
 ## Bronarchief en voorwaarden voor verspreiding
 
-Het [privé-overzicht van versie 1.0.0](https://github.com/goranvdl/VideoHaler/releases/tag/v1.0.0) bevat de geteste setup en de bijbehorende bestanden. Maak voor een nieuwe versie eerst de hieronder beschreven bundel van derden en draai daarna `.\scripts\build-release.ps1`. Werk het acceptatieverslag en de verwijzingen naar de versie bij. Met `.\scripts\source-project.ps1` maak je vervolgens het kleine bronarchief met de documentatie en testbewijzen. Dat script voegt de controlesommen van het eigen bronarchief en het testverslag toe aan `dist/SHA256SUMS.txt`. Houd dit bestand naast de archieven. Controleer voor een nieuwe uitgave de selectie van proefbestanden, schermafbeeldingen en lokale paden.
+Maak voor een nieuwe versie eerst de hieronder beschreven bundel van derden en draai daarna `.\scripts\build-release.ps1`. Werk het acceptatieverslag en de verwijzingen naar de versie bij. Met `.\scripts\source-project.ps1` maak je vervolgens het kleine bronarchief met de documentatie en testbewijzen. Dat script voegt de controlesommen van het eigen bronarchief en het testverslag toe aan `dist/SHA256SUMS.txt`. Houd dit bestand naast de archieven. Controleer voor een nieuwe uitgave de selectie van proefbestanden, schermafbeeldingen en lokale paden.
 
 Met `.\scripts\source-bundle.ps1` ontstaat `dist/VideoHaler-Bronnen-derden-1.0.0.zip`. Gebruik `-Offline` bij een gevulde `.cache/sources`. De [versielijst](../installer/sources.json) bevat SHA-256 en herkomst van de bewaarde archieven. Het script controleert de bytes na opname nogmaals. Dit archief gaat niet mee in de setup. Bouw het vooraf als de hash ook in `SHA256SUMS.txt` moet komen.
 

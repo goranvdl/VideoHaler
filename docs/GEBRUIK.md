@@ -6,8 +6,8 @@
 
 ## Installeren
 
-1. Volg de [instructies in de README](../README.md) om het installatiebestand uit de privérelease op GitHub te downloaden of zelf te bouwen. Kies voor Windows 11 x64 het bestand `VideoHaler-Setup-<versie>-x64.exe`.
-2. Controleer bij een download of de SHA-256 overeenkomt met de controlesom van diezelfde release. De testversie 1.0.0 is niet ondertekend. Windows kan daarom een onbekende uitgever melden. Bij een afwijkende controlesom of twijfel over de herkomst open je het bestand niet.
+1. De Windows-installer staat nog in concept. Volg de [ontwikkelgids](ONTWIKKELEN.md) om hem zelf te bouwen. Na de bouw staat in de map `dist` het bestand `VideoHaler-Setup-1.0.0-x64.exe`.
+2. Controleer de SHA-256 met de [instructies in de README](../README.md#aan-de-slag) en de controlesom uit dezelfde bouw. De testversie 1.0.0 is niet ondertekend. Windows kan daarom een onbekende uitgever melden. Bij een afwijkende controlesom of twijfel over de herkomst open je het bestand niet.
 3. Dubbelklik op het installatiebestand. Vink desgewenst **Snelkoppeling op het bureaublad** aan. Laat in het laatste scherm **VideoHaler starten** aangevinkt. Later vind je de app in het menu **Start**.
 
 De installatie geldt voor je eigen Windows-account en werkt offline. Alle hulpmiddelen zitten in de setup. Voor een video op internet heb je uiteraard een verbinding nodig.

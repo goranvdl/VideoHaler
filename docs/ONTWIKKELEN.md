@@ -6,7 +6,7 @@ VideoHaler is een Windows-app in Rust. Het venster en de wachtrij draaien in het
 
 ## Van een lege map naar een werkende build
 
-Gebruik Windows 11 x64 en PowerShell 7.4 of hoger. Installeer Git, rustup en de Visual Studio Build Tools met MSVC voor x64 en de Windows SDK. Controleer in een x64 Developer PowerShell of `cl.exe`, `link.exe` en `rc.exe` bereikbaar zijn. Gebruik voor GitHub een account met toegang tot de privérepo.
+Gebruik Windows 11 x64 en PowerShell 7.4 of hoger. Installeer Git, rustup en de Visual Studio Build Tools met MSVC voor x64 en de Windows SDK. Controleer in een x64 Developer PowerShell of `cl.exe`, `link.exe` en `rc.exe` bereikbaar zijn.
 
 ```powershell
 git clone https://github.com/goranvdl/VideoHaler.git

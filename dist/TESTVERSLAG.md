@@ -4,11 +4,11 @@
 
 | Artefact | Waarde |
 |---|---|
-| Offline setup | [VideoHaler-Setup-1.0.0-x64.exe](https://github.com/goranvdl/VideoHaler/releases/download/v1.0.0/VideoHaler-Setup-1.0.0-x64.exe) |
+| Offline setup | `VideoHaler-Setup-1.0.0-x64.exe` (concept, geen openbare download) |
 | Grootte | 153.160.840 bytes |
 | SHA-256 | `8b2c08828b57d6018345d19169a9fb3cf7183ea049c488c3214d8de1840a2b5d` |
 | Authenticode | Niet ondertekend. Geen geautoriseerde ondertekeningsidentiteit gebruikt. |
-| Bewijs | [Bouw- en installatielog](BUILD.md) · [versies en DLL-importen](versions.json) · [controlesommen](https://github.com/goranvdl/VideoHaler/releases/download/v1.0.0/SHA256SUMS.txt) · [testinstructies](../docs/TESTEN.md) |
+| Bewijs | [Bouw- en installatielog](BUILD.md) · [versies en DLL-importen](versions.json) · [testinstructies](../docs/TESTEN.md) |
 
 ## Omgeving en afbakening
 
@@ -75,4 +75,4 @@ Bij de zichtbare verwijderwizard zijn de [standaardkeuzes](screenshots/18-behoud
 
 ## Resterende vrijgavecontroles
 
-Deze testbuild is bedoeld voor persoonlijk gebruik. De GitHub-repository en de [uitgave](https://github.com/goranvdl/VideoHaler/releases/tag/v1.0.0) zijn privé. De [licentienotities](../THIRD_PARTY_NOTICES.md) en het [bronarchief van derden](https://github.com/goranvdl/VideoHaler/releases/download/v1.0.0/VideoHaler-Bronnen-derden-1.0.0.zip) zijn beschikbaar. Voor verspreiding moeten onder andere de volledige bijbehorende bronnen van indirecte afhankelijkheden, de exacte bouwrecepten, de PyInstaller-bootloader en de runtime- en codecvoorwaarden nog worden gecontroleerd. Zie [releasebeheer](../docs/RELEASE.md).
+Deze testbuild is bedoeld voor persoonlijk gebruik. De broncode staat openbaar op GitHub. De installer en de bronarchieven staan in een ongepubliceerd concept. De [licentienotities](../THIRD_PARTY_NOTICES.md) beschrijven welke onderdelen zijn meegeleverd. Voor verspreiding moeten onder andere de volledige bijbehorende bronnen van indirecte afhankelijkheden, de exacte bouwrecepten, de PyInstaller-bootloader en de runtime- en codecvoorwaarden nog worden gecontroleerd. Zie [releasebeheer](../docs/RELEASE.md).
