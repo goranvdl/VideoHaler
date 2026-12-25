@@ -1,0 +1,13 @@
+* text=auto eol=lf
+# Behoud originele bytes voor getekende lijsten, licenties en testbewijzen.
+tests/update/** -text
+assets/keys/** -text
+installer/*.json -text
+licenses/** -text
+dist/** -text
+Cargo.lock text eol=lf
+*.ico binary
+*.png binary
+*.jpg binary
+*.mp4 binary
+*.m4a binary

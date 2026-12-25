@@ -1,0 +1,32 @@
+[package]
+name = "videohaler"
+version = "1.0.0"
+edition = "2024"
+publish = false
+default-run = "VideoHaler"
+[package.metadata]
+product = "VideoHaler"
+
+[[bin]]
+name = "VideoHaler"
+path = "src/main.rs"
+
+[dependencies]
+eframe = { version = "0.33.3", default-features = false, features = ["accesskit", "default_fonts", "glow"] }
+arboard = {version = "3.6", default-features = false}
+rfd = "0.15"
+image = { version = "0.25", default-features = false, features = ["png","jpeg","webp"] }
+pgp = { version = "0.23.1", default-features = false }
+reqwest = { version="0.12", default-features=false, features=["blocking","rustls-tls","json"] }
+serde = {version = "1", features = ["derive"]}
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3"
+url = "2"
+windows-sys = {version="0.61", features=["Win32_Foundation","Win32_System_JobObjects","Win32_System_Threading","Win32_System_Diagnostics_ToolHelp","Win32_Security","Win32_UI_Shell","Win32_UI_WindowsAndMessaging","Win32_System_Com","Win32_Storage_FileSystem","Win32_Graphics_Gdi","Win32_System_LibraryLoader"]}
+
+[profile.dev]
+debug = 0
+
+[profile.release]
+strip = true

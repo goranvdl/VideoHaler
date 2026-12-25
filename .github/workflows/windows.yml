@@ -1,0 +1,39 @@
+name: VideoHaler Windows x64
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Gecontroleerde Windows-build en geïsoleerde installatieproef
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pins = Get-Content installer/toolchain.json -Raw | ConvertFrom-Json
+          $env:RUSTUP_TOOLCHAIN = "$($pins.rust)-$($pins.target)"
+          rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --component rustfmt --component clippy
+          if ($LASTEXITCODE) { throw 'De Rust-toolchain ontbreekt.' }
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (!$vs) { throw 'De C++-hulpmiddelen van Visual Studio ontbreken.' }
+          & "$vs\Common7\Tools\Launch-VsDevShell.ps1" -Arch amd64 -HostArch amd64 -SkipAutomaticLocation
+          .\scripts\build-release.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: VideoHaler-x64-intern
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            dist/VideoHaler-Setup-*-x64.exe
+            dist/SHA256SUMS.txt
+            dist/versions.json
+            dist/BUILD.md

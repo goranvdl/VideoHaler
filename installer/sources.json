@@ -1,0 +1,273 @@
+[
+  {
+    "file": "amf-headers-1.5.3-1.tar.zst",
+    "url": "https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-amf-headers-1.5.3-1-any.pkg.tar.zst",
+    "sha256": "700a92396daeb47f7998382f27d08d099f3c1a3ffa06f52970a5f605be3daa7c"
+  },
+  {
+    "file": "amf-headers-1.5.3-1.tar.zst.sig",
+    "url": "https://repo.msys2.org/mingw/mingw64/mingw-w64-x86_64-amf-headers-1.5.3-1-any.pkg.tar.zst.sig",
+    "sha256": "9e31aef46d0851a1725256fef526ab28454c0a5145a73e514a0dccdccd7d0ef7"
+  },
+  {
+    "file": "aom-e0425ecc02.tar.gz",
+    "url": "https://aomedia.googlesource.com/aom/+archive/e0425ecc02.tar.gz",
+    "sha256": "b86eb05d309bbdec5d1150014074ce8cb7a78d9ae47b9437a76cd97213544e50"
+  },
+  {
+    "file": "avisynthplus-b5ec8855.tar.gz",
+    "url": "https://codeload.github.com/AviSynth/AviSynthPlus/tar.gz/b5ec8855",
+    "sha256": "b32a75b2f4c825007c00aa7a883d07692d5991347c3e7652f483e225c79552e0"
+  },
+  {
+    "file": "brotli-1.2.1.tar.gz",
+    "url": "https://files.pythonhosted.org/packages/cf/81/1546c983678a9b4e77cb4718eaedd1b2caf24a6cdbf1eb8775938d22aff7/brotli-1.2.1.tar.gz",
+    "sha256": "02b2f7b5a83485efe448a44ddf7983def05c3bb1dcf917d4f7154070260e13de"
+  },
+  {
+    "file": "cairo-07adef44b.tar.gz",
+    "url": "https://gitlab.freedesktop.org/cairo/cairo/-/archive/07adef44b/cairo-07adef44b.tar.gz",
+    "sha256": "9f8f0b75d72bf725975192a43fa33ab379395eec26888492fce68ddaf79f78c8"
+  },
+  {
+    "file": "certifi-2026.11.20.tar.gz",
+    "url": "https://files.pythonhosted.org/packages/51/33/4cd27639502f010084bcef7a2036391dd637439901341ce1a530f36f6e51/certifi-2026.11.20.tar.gz",
+    "sha256": "af1cb240a8133f105aa52684a3a3258339d7f2fd0bd4e2812698ff5cf5588c4e"
+  },
+  {
+    "file": "curl_cffi-0.17.0.tar.gz",
+    "url": "https://files.pythonhosted.org/packages/96/4c/69074f9797d83a5401b3c6bc58c5de5aad6d1a085d0497b87a093a152e87/curl_cffi-0.17.0.tar.gz",
+    "sha256": "31ee8500d06d6502ce1ec0b7ded1c5aa8e8f3401bbe37ccd78d6153d859d8f3c"
+  },
+  {
+    "file": "curl-9637d6b844.tar.gz",
+    "url": "https://codeload.github.com/curl/curl/tar.gz/9637d6b844",
+    "sha256": "e1b286062ac5494519b2c594e534700913c04eeb7a81fabb101352822351e516"
+  },
+  {
+    "file": "deno-2.9.10.tar.gz",
+    "url": "https://codeload.github.com/denoland/deno/tar.gz/1765cc7e12d0fc7a8a6c4f13196ac36cacf86d9c",
+    "sha256": "c82fba6d2708b55ce0b10b82c5ad8fd47ef4387fa6e5e889588c45c4a93c3543"
+  },
+  {
+    "file": "ffmpeg-9.1.tar.gz",
+    "url": "https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/74e4393595cf2b5857f0da925c4e0dd74ea306e5",
+    "sha256": "4ae3618b0d38a14bb8f86a6b90de63c4b6b55d4de8e812a4900d07d2188b54de"
+  },
+  {
+    "file": "ffnvcodec-f205307.tar.gz",
+    "url": "https://codeload.github.com/FFmpeg/nv-codec-headers/tar.gz/f205307",
+    "sha256": "3137af4a10a146e91e76944aa43df73a12c023ed42091d96aebe500c6b42fe11"
+  },
+  {
+    "file": "freetype-dbb00e52.tar.gz",
+    "url": "https://codeload.github.com/freetype/freetype/tar.gz/dbb00e52",
+    "sha256": "e98f49562905f7dcb7976dc74d8ad1d2a44431ef79e5f103cfaab354a16c159e"
+  },
+  {
+    "file": "fribidi-1.0.18.tar.gz",
+    "url": "https://codeload.github.com/fribidi/fribidi/tar.gz/refs/tags/v1.0.18",
+    "sha256": "01f15887e32a9d84503121e2da031f166ac07ca8e0c350aef2dbbeaad0f75b1d"
+  },
+  {
+    "file": "game-music-emu-8238afd.tar.gz",
+    "url": "https://codeload.github.com/libgme/game-music-emu/tar.gz/8238afd",
+    "sha256": "d7d1a1c269af220b88ef73a89b880f659ee641f6e945aeda5a66f7a7fadf4201"
+  },
+  {
+    "file": "gsm-1.0.24.tar.gz",
+    "url": "https://www.quut.com/gsm/gsm-1.0.24.tar.gz",
+    "sha256": "a3c40c6471928383f4abfcb2e8f24012a1f562be2f17b8d672145d5986681a92"
+  },
+  {
+    "file": "harfbuzz-7621b1cf.tar.gz",
+    "url": "https://codeload.github.com/harfbuzz/harfbuzz/tar.gz/7621b1cf",
+    "sha256": "a8a632f50b39ac920b9ae0064ee42dd9845a88e9eaf7c19a77e2c0ca6328ed0e"
+  },
+  {
+    "file": "lame-4.0.tar.gz",
+    "url": "https://downloads.sourceforge.net/project/lame/lame/4.0/lame-4.0.tar.gz",
+    "sha256": "3df5124d5ad3a98312ffd7ba6a9b36230e4f8a3e66d3ce0f425e336c32d216eb"
+  },
+  {
+    "file": "libass-21b5a54.tar.gz",
+    "url": "https://codeload.github.com/libass/libass/tar.gz/21b5a54",
+    "sha256": "de53c3f23e31028a4c1628910ac22748531f3d80fff67b97f3920b22735ac117"
+  },
+  {
+    "file": "libssh-0.12.2.tar.xz",
+    "url": "https://www.libssh.org/files/0.12/libssh-0.12.2.tar.xz",
+    "sha256": "49560f677d96e3706a904ac2de1116e25f3680937d51e5c92198fcba4a1c1e9f"
+  },
+  {
+    "file": "libvo-amrwbenc-884dd24.tar",
+    "url": "https://git.code.sf.net/p/opencore-amr/vo-amrwbenc",
+    "revision": "884dd247dbeb6b2bd2cd3291c4872de95700291f",
+    "sha256": "c3aa943db6d706f85c61b952d2b4b6a8e39922f3ed0c58827d10b4f071e4b860"
+  },
+  {
+    "file": "libvpl-412c5cf.tar.gz",
+    "url": "https://codeload.github.com/intel/libvpl/tar.gz/412c5cf",
+    "sha256": "bfee251e949d743daae37ab9835ae4cc20dc30509fe87e8731ca2f164750137c"
+  },
+  {
+    "file": "libwebp-7c382bd.tar.gz",
+    "url": "https://codeload.github.com/webmproject/libwebp/tar.gz/7c382bd",
+    "sha256": "adafeea99cf030ceb2bd6fe89267410abf33785690a08ef0e05044c8bebc617e"
+  },
+  {
+    "file": "mutagen-1.48.1.tar.gz",
+    "url": "https://files.pythonhosted.org/packages/df/70/1675da133ea92227da41bf5b24e1c66be597ff736a1533ade41da986852f/mutagen-1.48.1.tar.gz",
+    "sha256": "8f95637ab9f6f305cec6bd1294e197debe207998e3e068596563c74f86b0a173"
+  },
+  {
+    "file": "openal-255a0e2785.tar.gz",
+    "url": "https://codeload.github.com/kcat/openal-soft/tar.gz/255a0e2785",
+    "sha256": "e5b4bb4dbc2c5e6dcbe13a72c749cfd3e7ad2d09a0fee3312b65f28f4dd8fbd4"
+  },
+  {
+    "file": "opencore-amr-0.1.6.tar.gz",
+    "url": "https://downloads.sourceforge.net/project/opencore-amr/opencore-amr/opencore-amr-0.1.6.tar.gz",
+    "sha256": "483eb4061088e2b34b358e47540b5d495a96cd468e361050fae615b1809dc4a1"
+  },
+  {
+    "file": "openjpeg2-2.5.4.tar.gz",
+    "url": "https://codeload.github.com/uclouvain/openjpeg/tar.gz/refs/tags/v2.5.4",
+    "sha256": "a695fbe19c0165f295a8531b1e4e855cd94d0875d2f88ec4b61080677e27188a"
+  },
+  {
+    "file": "openmpt-8ec17a9c.tar.gz",
+    "url": "https://codeload.github.com/OpenMPT/openmpt/tar.gz/8ec17a9c",
+    "sha256": "42734e9aa288ec88a1f5443a93ba985e8b460a54e3a6057939471d7627e7ab42"
+  },
+  {
+    "file": "opus-0145a624.tar.gz",
+    "url": "https://codeload.github.com/xiph/opus/tar.gz/0145a624",
+    "sha256": "847cffcc9e96926058347f3af6d5c09c80512aee6368a2bc3ea8cfb492349f8e"
+  },
+  {
+    "file": "pycryptodomex-3.24.2.tar.gz",
+    "url": "https://files.pythonhosted.org/packages/f3/c2/f5855412372e47d635599a97c00cfcf9fc40accac9436a11bf9ded19f859/pycryptodomex-3.24.2.tar.gz",
+    "sha256": "e4dbc29e2575365d15e272f769329106277649aea081e2119cf43d66950f8f8f"
+  },
+  {
+    "file": "python-3.14.11.tar.xz",
+    "url": "https://www.python.org/ftp/python/3.14.11/Python-3.14.11.tar.xz",
+    "sha256": "700b6544c39dab58dcde2d9358e77a3408995aa1bf9fa6eb51105432fe4e6335"
+  },
+  {
+    "file": "requests-2.34.2.tar.gz",
+    "url": "https://files.pythonhosted.org/packages/ac/c3/e2a2b89f2d3e2179abd6d00ebd70bff6273f37fb3e0cc209f48b39d00cbf/requests-2.34.2.tar.gz",
+    "sha256": "f288924cae4e29463698d6d60bc6a4da69c89185ad1e0bcc4104f584e960b9ed"
+  },
+  {
+    "file": "rubberband-e4296ac.tar.gz",
+    "url": "https://codeload.github.com/breakfastquay/rubberband/tar.gz/e4296ac",
+    "sha256": "f445adb67043b02f4799457aa21d54d586d3c18ac7a295cc64858193269b76b4"
+  },
+  {
+    "file": "SDL-fda4ece27.tar.gz",
+    "url": "https://codeload.github.com/libsdl-org/SDL/tar.gz/fda4ece27",
+    "sha256": "2bf88d7e24a434ac6334543120ad258385b890cfbdc76f7076aad9379786904f"
+  },
+  {
+    "file": "speex-09b569d.tar.gz",
+    "url": "https://codeload.github.com/xiph/speex/tar.gz/09b569d",
+    "sha256": "6a7519fbc4f79b4910fb4e3eb1f5c4ab94ef92aa3e6d5704dc61968669537371"
+  },
+  {
+    "file": "srt-80e0bc4.tar.gz",
+    "url": "https://codeload.github.com/Haivision/srt/tar.gz/80e0bc4",
+    "sha256": "686d9323b708bbc91557c8d8965d485bc5fbe15ded84aba6609506f29dbd3a33"
+  },
+  {
+    "file": "theora-28fd5ec.tar.gz",
+    "url": "https://codeload.github.com/xiph/theora/tar.gz/28fd5ec",
+    "sha256": "aff8f3fd9a28ddfaf3e85ed9d4e1f1ea063c64b09c8fa4129ec218aae89de212"
+  },
+  {
+    "file": "urllib3-2.8.0.tar.gz",
+    "url": "https://files.pythonhosted.org/packages/e3/05/b17359e1cefb4f909b5e40b1b90a496d987258916dbbf88e842c729f510e/urllib3-2.8.0.tar.gz",
+    "sha256": "63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63"
+  },
+  {
+    "file": "vaapi-f052e984.tar.gz",
+    "url": "https://codeload.github.com/intel/libva/tar.gz/f052e984",
+    "sha256": "d3b3a37b0b2a62b2ade2bf5e878f8252962fd9177452e7e4e2a171e5786a54df"
+  },
+  {
+    "file": "vapoursynth-dfe97e09.tar.gz",
+    "url": "https://codeload.github.com/vapoursynth/vapoursynth/tar.gz/dfe97e09",
+    "sha256": "54e89f1b7fe70c492c65535bc778a636cd69da646428f2f1d2aaf428608742c4"
+  },
+  {
+    "file": "vidstab-e2445c4.tar.gz",
+    "url": "https://codeload.github.com/georgmartius/vid.stab/tar.gz/e2445c4",
+    "sha256": "2da8a4b945746647a6d9df0c2745475cf527832e75bbbb4a1ade25e7b8c23619"
+  },
+  {
+    "file": "vmaf-a6ed0f1.tar.gz",
+    "url": "https://codeload.github.com/Netflix/vmaf/tar.gz/a6ed0f1",
+    "sha256": "69d107554e1e1f882641821d41720743d7d4c3fbf9f5510bcc733ef6c9f74c24"
+  },
+  {
+    "file": "vorbis-1b75110b.tar.gz",
+    "url": "https://codeload.github.com/xiph/vorbis/tar.gz/1b75110b",
+    "sha256": "95d38f6743258dcf9f223c6838cb831a89ca14dcf5724dc5e4fb525371fdd7c0"
+  },
+  {
+    "file": "vpx-e019cffb8.tar.gz",
+    "url": "https://codeload.github.com/webmproject/libvpx/tar.gz/e019cffb8",
+    "sha256": "006f95c1048510aaff87bbb2d34d1de287b34d2266e3da5b3519c20b90f46ccb"
+  },
+  {
+    "file": "websockets-17.4.tar.gz",
+    "url": "https://files.pythonhosted.org/packages/75/79/590c5f0cc7d1661195aeefccb0e342b79f4c77d368d526d028821a390332/websockets-17.4.tar.gz",
+    "sha256": "09d3939b70df0c8ad2da145ebd50978bccaee1d565e838b0e7921a34d38571eb"
+  },
+  {
+    "file": "x264-0480cb0.tar.gz",
+    "url": "https://codeload.github.com/mirror/x264/tar.gz/0480cb0",
+    "sha256": "8f3073feb4b98eba64f0439621cde77192d44799fd04018edb1cce80d7322bb9"
+  },
+  {
+    "file": "x265-0aa41217.tar.gz",
+    "url": "https://codeload.github.com/Multicorewareinc/x265/tar.gz/0aa41217",
+    "sha256": "58f6e19533c771a923a82d52cda8f33b9ecbc3ec75e8475fc3cda49504bcb30a"
+  },
+  {
+    "file": "xvidcore-1.3.7.tar.gz",
+    "url": "https://downloads.xvid.com/downloads/xvidcore-1.3.7.tar.gz",
+    "sha256": "abbdcbd39555691dd1c9b4d08f0a031376a3b211652c0d8b3b8aa9be1303ce2d"
+  },
+  {
+    "file": "yt_dlp_ejs-0.9.0.tar.gz",
+    "url": "https://files.pythonhosted.org/packages/27/96/c5f49d5956321b53527da3081dba59f09b9485916e03208a66456045b734/yt_dlp_ejs-0.9.0.tar.gz",
+    "sha256": "2a2c83c142f2db31bb088bbd40eb29ea3cd4740d501d7d4d895a7d29f3582561"
+  },
+  {
+    "file": "yt-dlp-2026.12.12.tar.gz",
+    "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.tar.gz",
+    "sha256": "8376e3b29d340851a8e17fe1d061dc78c9e9ff137f0e3bc21581105039acec25"
+  },
+  {
+    "file": "yt-dlp-build-2026.12.12.tar.gz",
+    "url": "https://codeload.github.com/yt-dlp/yt-dlp/tar.gz/86991dfea6bcfd83eb25c29579026f60460aed13",
+    "sha256": "3ef6bbe6356d2cd1e16e7240f0286904b0eaf9f6e27034922b760e07bd2cc1c8"
+  },
+  {
+    "file": "yt-dlp-ejs-0.9.0.tar.gz",
+    "url": "https://codeload.github.com/yt-dlp/ejs/tar.gz/refs/tags/0.9.0",
+    "sha256": "eb2a019e259dcc981b2991687c6c124466547817a28bfebbc6294603a153cce8"
+  },
+  {
+    "file": "zeromq-4.3.5.tar.gz",
+    "url": "https://codeload.github.com/zeromq/libzmq/tar.gz/refs/tags/v4.3.5",
+    "sha256": "6c972d1e6a91a0ecd79c3236f04cf0126f2f4dfbbad407d72b4606a7ba93f9c6"
+  },
+  {
+    "file": "zimg-67e0603.tar.gz",
+    "url": "https://codeload.github.com/sekrit-twc/zimg/tar.gz/67e0603",
+    "sha256": "2db508300c38cdf2ccf5134ae0d165ad8a6f59667959163e73237f49283f421a"
+  }
+]

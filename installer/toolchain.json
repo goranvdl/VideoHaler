@@ -1,0 +1,54 @@
+{
+  "rust": "1.101.0",
+  "target": "x86_64-pc-windows-msvc",
+  "nsis": "3.13",
+  "engine": "2026.12.12",
+  "deno": "2.9.10",
+  "ffmpeg": "9.1",
+  "downloads": [
+    {
+      "file": "SHA2-256SUMS",
+      "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/SHA2-256SUMS",
+      "sha256": "5c7f6f4e4a3be743b9e3bbf13f46a281e8441b8d921a4c4a55d639c0849b4949"
+    },
+    {
+      "file": "SHA2-256SUMS.sig",
+      "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/SHA2-256SUMS.sig",
+      "sha256": "eb756259fbea358bf5f61b47b812dc03c6f00e9ebc1127f46df57fbe4ba04548"
+    },
+    {
+      "file": "yt-dlp.exe",
+      "url": "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe",
+      "sha256": "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6",
+      "architecture": "x64",
+      "verification": "GitHub digest, OpenPGP SHA2-256SUMS.sig AC0CBBE6848D6A873464AF4E57CF65933B5A7581",
+      "license": "GPL-3.0-or-later (PyInstaller)"
+    },
+    {
+      "file": "deno-x86_64-pc-windows-msvc.zip",
+      "url": "https://github.com/denoland/deno/releases/download/v2.9.10/deno-x86_64-pc-windows-msvc.zip",
+      "sha256": "a450f28de01bcad49005eb4a1963883e871c19a0a1f642292882e5d079f3482d",
+      "architecture": "x64",
+      "verification": "GitHub digest, release .sha256sum, Authenticode Deno Land Inc.",
+      "license": "MIT, plus component licenses"
+    },
+    {
+      "file": "ffmpeg-9.1-essentials_build.zip",
+      "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
+      "sha256": "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+      "architecture": "x64",
+      "verification": "GyanD GitHub digest, individual executable SHA-256",
+      "license": "GPL-3.0, see ffmpeg-build.txt"
+    },
+    {
+      "file": "nsis-3.13.zip",
+      "url": "https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip",
+      "sha256": "ba63dffc4410ee89193e1cb5a41989991bd77c61068da17e3156d136b7b0b3d8",
+      "architecture": "x86",
+      "verification": "NSIS SourceForge ZIP, Scoop corroboration, local SHA-256 pins",
+      "license": "Zlib and exceptions, see nsis.txt",
+      "compiler": "65343c225ec88393cc4453b0963caf63f763f42f48cb55736d51893ff2e29d4a",
+      "zlib": "c78eab41b346598736be1196eb949660b710356ad83204f6ef5bf9585c94731e"
+    }
+  ]
+}

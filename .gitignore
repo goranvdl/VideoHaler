@@ -1,0 +1,13 @@
+/.cache/
+/target/
+/tools/
+/Codex-Prompt*.md
+/dist/*.exe
+/dist/*.zip
+/dist/*.part
+# Deze lokale proefbeelden tonen het pad van het Windows-profiel.
+/dist/screenshots/04-instellingen.jpg
+/dist/screenshots/13-donker.jpg
+/dist/screenshots/17-proefmap.jpg
+*.pdb
+__pycache__/
