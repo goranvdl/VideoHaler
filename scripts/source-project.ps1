@@ -10,7 +10,7 @@ $product=$Matches[1]
 $name="$product-Broncode-$version.zip"
 $include=@('.cargo','.github','assets','docs','examples','installer','licenses','scripts','src','tests','dist\proef','dist\screenshots')
 # Het externe controlebestand bevat de hash van deze zip en blijft erbuiten.
-$files=@('.gitattributes','.gitignore','build.rs','Cargo.lock','Cargo.toml','rust-toolchain.toml','README.md','THIRD_PARTY_NOTICES.md','dist\TESTVERSLAG.md','dist\BUILD.md','dist\versions.json')
+$files=@('LICENSE','.gitattributes','.gitignore','build.rs','Cargo.lock','Cargo.toml','rust-toolchain.toml','README.md','THIRD_PARTY_NOTICES.md','dist\TESTVERSLAG.md','dist\BUILD.md','dist\versions.json')
 $privateImages=@('04-instellingen.jpg','13-donker.jpg','17-proefmap.jpg')
 foreach($part in $include){
     foreach($item in Get-ChildItem -File -Recurse -Force -LiteralPath "$root\$part"){
@@ -40,9 +40,13 @@ try{
 [IO.File]::Move($temp,"$root\dist\$name",$true)
 $result=Get-FileHash -LiteralPath "$root\dist\$name"
 $sums="$root\dist\SHA256SUMS.txt"
+$rustName="$product-Rust-bronnen-$version.zip"
 $lines=@(Get-Content -LiteralPath $sums | Where-Object {
-    ($_ -split '  ',2)[1] -notin @($name,'TESTVERSLAG.md')
+    ($_ -split '  ',2)[1] -notin @($name,'TESTVERSLAG.md',$rustName)
 })
+if (Test-Path -LiteralPath "$root\dist\$rustName") {
+    $lines+="$((Get-FileHash -LiteralPath "$root\dist\$rustName").Hash.ToLowerInvariant())  $rustName"
+}
 $lines+="$($result.Hash.ToLowerInvariant())  $name"
 $lines+="$((Get-FileHash -LiteralPath "$root\dist\TESTVERSLAG.md").Hash.ToLowerInvariant())  TESTVERSLAG.md"
 $lines | Set-Content -LiteralPath $sums -Encoding ascii

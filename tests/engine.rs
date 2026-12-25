@@ -17,6 +17,7 @@ use std::{
 use tempfile::TempDir;
 use videohaler::{
     engine::{self, Choice, Event, Mode, Outcome, Tools},
+    i18n::tr,
     storage,
 };
 
@@ -113,8 +114,10 @@ fn respond(mut stream: TcpStream, dir: &Path, history: &Mutex<Vec<String>>) -> i
 
 impl Server {
     fn start() -> Self {
+        Self::with_tools(Path::new(env!("CARGO_MANIFEST_DIR")).join("tools"))
+    }
+    fn with_tools(dir: PathBuf) -> Self {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
-        let dir = root.join("tools");
         let tools = Tools {
             ytdlp: dir.join("yt-dlp.exe"),
             dir,
@@ -225,7 +228,10 @@ impl Task<'_> {
         assert_eq!((width, height), size);
         assert_eq!(actual, silent);
         assert_eq!(path.extension().unwrap(), ext);
-        assert!(matches!(self.events.last(),Some(Event::Stage(s)) if s=="Bestand controleren"));
+        assert!(matches!(
+            self.events.last(),
+            Some(Event::Stage(s)) if s == tr("Checking file", "Bestand controleren")
+        ));
         assert!(
             self.events
                 .iter()
@@ -288,10 +294,10 @@ fn video(server: &Server) {
             })
             .collect();
         for required in [
-            "Video downloaden",
-            "Audio downloaden",
-            "Overdracht afronden",
-            "Samenvoegen",
+            tr("Downloading video", "Video downloaden"),
+            tr("Downloading audio", "Audio downloaden"),
+            tr("Finishing transfer", "Overdracht afronden"),
+            tr("Merging", "Samenvoegen"),
         ] {
             assert!(stages.contains(&required));
         }
@@ -347,7 +353,7 @@ fn audio(server: &Server) {
         .task("stil.mp4", Mode::M4a, None)
         .run(None)
         .unwrap_err();
-    assert!(err.contains("geen geluid"));
+    assert!(err.contains(tr("no audio", "geen geluid")));
 }
 
 fn safety(server: &Server) {
@@ -377,9 +383,9 @@ fn safety(server: &Server) {
     );
     for (name, cause) in [
         ("live.mpd", "live"),
-        ("lijst.rss", "afspeellijst"),
+        ("lijst.rss", tr("Playlists", "afspeellijst")),
         ("403.mp4?t=PLAKTOKEN", "403"),
-        ("429.mp4", "beperkt"),
+        ("429.mp4", tr("limiting requests", "beperkt")),
         ("leeg.mp4", ""),
         ("ongeldig.mp4", ""),
     ] {
@@ -412,7 +418,38 @@ fn safety(server: &Server) {
             }
         },
     );
-    assert!(cancelled.unwrap_err().contains("Geannuleerd"));
+    assert!(
+        cancelled
+            .unwrap_err()
+            .contains(tr("Cancelled", "Geannuleerd"))
+    );
+}
+
+#[test]
+#[ignore = "Alleen tijdens de gemarkeerde proefinstallatie in scripts/test-install.ps1"]
+fn installed_public_setup() {
+    use videohaler::provision;
+    let root = PathBuf::from(std::env::var_os("VIDEOHALER_INSTALL_TEST").unwrap());
+    assert!(root.is_absolute() && root.join(".videohaler-installtest").is_file());
+    let install = root.join("program");
+    let cache = Path::new(env!("CARGO_MANIFEST_DIR")).join(".cache");
+    let tools = install.join("tools");
+    assert!(install.join("VideoHaler.exe").is_file());
+    assert_eq!(fs::read_dir(&tools).unwrap().count(), 0);
+    assert!(provision::required(&install));
+    provision::prepare(&install, Some(&cache), &AtomicBool::new(false), |_| {}).unwrap();
+    assert!(!provision::required(&install));
+    let server = Server::with_tools(tools);
+    let mut video = server.task("test.mpd", Mode::Video, None);
+    let path = video.check(None, (3840, 2160), false, "mp4");
+    let data = video.probe(&path);
+    assert_eq!(data["streams"][0]["codec_name"], "hevc");
+    assert_eq!(data["streams"][1]["codec_name"], "aac");
+    let mut audio = server.task("clip.mp4", Mode::M4a, None);
+    let path = audio.check(None, (0, 0), false, "m4a");
+    let data = audio.probe(&path);
+    assert_eq!(data["streams"].as_array().unwrap().len(), 1);
+    assert_eq!(data["streams"][0]["codec_name"], "aac");
 }
 
 #[test]
@@ -470,7 +507,9 @@ fn tien_taken_met_fout_annuleren_en_nieuwe_pogingen() {
         while queue.active() {
             queue.poll();
             queue.schedule(2, &manager);
-            if attempt == 0 && queue.tasks[1].stage == "Informatie ophalen" {
+            if attempt == 0
+                && queue.tasks[1].stage == tr("Fetching information", "Informatie ophalen")
+            {
                 queue.tasks[1].cancel();
             }
             peak = peak.max(queue.running());

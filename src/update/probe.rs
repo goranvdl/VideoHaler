@@ -1,3 +1,4 @@
+use super::labels::{FAIL, NO_WRITE, VERSION_MISMATCH};
 use crate::process::{Output, Timeout, run};
 use std::{
     fs,
@@ -5,7 +6,6 @@ use std::{
     sync::atomic::AtomicBool,
 };
 
-const FAIL: &str = "Deze versie van yt-dlp werkt niet met VideoHaler.";
 const INFO: &[u8] = br#"{"id":"vh","title":"VideoHaler","ext":"mp4","url":"data:video/mp4;base64,VmlkZW9IYWxlcg==","extractor":"generic","webpage_url":"https://example.invalid/video.mp4"}"#;
 
 /// Een data-URI oefent de download- en naverwerkingspaden zonder internet of lokale server.
@@ -18,7 +18,7 @@ pub(super) fn compatibility(
     let tmp = tempfile::Builder::new()
         .prefix("controle-")
         .tempdir_in(work_root)
-        .map_err(|_| "Geen schrijfrechten in de updatemap.")?;
+        .map_err(|_| NO_WRITE)?;
     let work = tmp.path();
     let cancel = AtomicBool::new(false);
     let execute = |args: &[String]| -> Result<Output, String> {
@@ -35,7 +35,7 @@ pub(super) fn compatibility(
         "--version".into(),
     ];
     if execute(&args)?.stdout.trim() != version {
-        return Err("yt-dlp meldt een ander versienummer dan de gecontroleerde release.".into());
+        return Err(VERSION_MISMATCH.into());
     }
     args.pop();
     fs::write(work.join("test.json"), INFO).map_err(|_| FAIL)?;

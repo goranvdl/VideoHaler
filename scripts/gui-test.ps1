@@ -9,7 +9,14 @@ New-Item -ItemType File -Path "$root\.videohaler-installtest" | Out-Null
 $setupProc=Start-Process -FilePath $Setup -ArgumentList "/S /TESTDIR=""$root""" -WindowStyle Hidden -Wait -PassThru
 if ($setupProc.ExitCode) {throw "Setup mislukt ($($setupProc.ExitCode))"}
 $app="$root\program\VideoHaler.exe"
-& "$PSScriptRoot\media-fixtures.ps1" -Tools "$root\program\tools" -Out "$root\bron"
+$generator = "$root\program\tools"
+if (!(Test-Path -LiteralPath "$generator\ffmpeg.exe")) {
+    # Openbare versie. Gebruik de bouwmachine alleen voor het testpatroon.
+    $generator = Join-Path (Split-Path $PSScriptRoot) 'tools'
+    $pinned = Get-Content "$PSScriptRoot\..\installer\hashes.json" -Raw | ConvertFrom-Json
+    if ((Get-FileHash "$generator\ffmpeg.exe").Hash -ne $pinned.'ffmpeg.exe') { throw 'Onbekende testgenerator.' }
+}
+& "$PSScriptRoot\media-fixtures.ps1" -Tools $generator -Out "$root\bron"
 @{schema=1;output=@{folder="$root\Downloads";mode='Video';limit=$null};auto_update=$false}|ConvertTo-Json|Set-Content "$root\local\VideoHaler\settings.json"
 $server=Start-Process -FilePath (Get-Command python.exe).Source -WindowStyle Hidden -PassThru -ArgumentList "-I ""$PSScriptRoot\..\tests\local_server.py"" ""$root\bron"""
 try{

@@ -1,5 +1,6 @@
 use crate::{
     engine::{self, Choice, Event, Outcome, Tools},
+    i18n::{Language, language, tr},
     settings::Options,
     storage,
     update::Manager,
@@ -303,7 +304,7 @@ impl Queue {
             self.next += 1;
             t.attempt = self.next;
             t.status = Status::Running;
-            t.stage = "Voorbereiden".into();
+            t.stage = tr("Preparing", "Voorbereiden").into();
             jobs.push(i);
         }
         jobs
@@ -333,7 +334,11 @@ impl Queue {
                     Ok(Ok(s)) => s,
                     Ok(Err(e)) => Status::Failed(e),
                     Err(_) => Status::Failed(
-                        "Onverwachte fout tijdens de verwerking. Probeer opnieuw.".into(),
+                        tr(
+                            "An unexpected error occurred during processing. Try again.",
+                            "Onverwachte fout tijdens de verwerking. Probeer opnieuw.",
+                        )
+                        .into(),
                     ),
                 };
                 if !matches!(status, Status::Choosing(_) | Status::Relocate(_)) {
@@ -366,7 +371,14 @@ fn verify_tools(dir: &Path) -> Result<(), String> {
         if name == "yt-dlp.exe" {
             continue;
         }
-        let err = format!("{name} ontbreekt of is beschadigd. Voer de installatie opnieuw uit.");
+        let err = match language() {
+            Language::English => format!(
+                "{name} is missing or damaged. Choose Settings → Maintenance → Repair tools…"
+            ),
+            Language::Dutch => format!(
+                "{name} ontbreekt of is beschadigd. Kies Instellingen → Onderhoud → Hulpmiddelen herstellen…"
+            ),
+        };
         let path = dir.join(name);
         if !path.symlink_metadata().is_ok_and(|m| m.is_file()) {
             return Err(err);
@@ -429,7 +441,12 @@ impl Worker {
                     storage::validate(work, &path)?;
                     let size = path
                         .metadata()
-                        .map_err(|_| "Het mediabestand is niet meer beschikbaar.")?
+                        .map_err(|_| {
+                            tr(
+                                "The media file is no longer available.",
+                                "Het mediabestand is niet meer beschikbaar.",
+                            )
+                        })?
                         .len();
                     self.resume.ready = Some(Media {
                         path,
@@ -445,9 +462,10 @@ impl Worker {
             return Ok(Status::Cancelled);
         }
         let mut media = self.resume.ready.take().unwrap();
-        let _ = self
-            .tx
-            .send(Msg::Report(self.id, Event::Stage("Bestand opslaan".into())));
+        let _ = self.tx.send(Msg::Report(
+            self.id,
+            Event::Stage(tr("Saving file", "Bestand opslaan").into()),
+        ));
         match storage::place(work, &media.path, target, &self.title, &self.managed) {
             Ok(path) => {
                 media.path = path;

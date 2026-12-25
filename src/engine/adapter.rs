@@ -1,16 +1,19 @@
 use super::process::{self, Output, Timeout};
 use super::selection::{self, Stream};
-use super::{Event, INCOMPATIBLE, Job, Tools, storage};
+use super::{Event, Job, Tools, incompatible, storage};
+use crate::i18n::tr;
 use serde_json::Value;
 use std::{path::PathBuf, thread, time::Duration};
 
 const DL: &str = "download:DL:%(progress.{status,downloaded_bytes,total_bytes,total_bytes_estimate,speed,eta,fragment_index,fragment_count})j";
 const PP: &str = "postprocess:PP:%(progress.{status,postprocessor})j";
 const FILE: &str = "after_move:FILE:%(filepath)j";
-const MISSING: &str =
-    "Er kwam geen geldig bestand terug. De bron of het formaat is mogelijk gewijzigd.";
-const NETWORK: &str = "Tijdelijke netwerkfout. Controleer uw verbinding en probeer opnieuw.";
-const RATE: &str = "De website beperkt het aantal aanvragen. Wacht en probeer later opnieuw.";
+fn missing() -> &'static str {
+    tr(
+        "No valid file received. The source or format may have changed.",
+        "Er kwam geen geldig bestand terug. De bron of het formaat is mogelijk gewijzigd.",
+    )
+}
 
 fn options(tools: &Tools, url: &str, extra: &[&str]) -> Vec<String> {
     let dir = tools.dir.to_string_lossy();
@@ -53,84 +56,119 @@ fn options(tools: &Tools, url: &str, extra: &[&str]) -> Vec<String> {
     .collect()
 }
 
-// Diagnosecodes komen uitsluitend uit de vaste lijst. URLs, servertekst,
-// paden en procesargumenten kunnen daardoor nooit in een foutmelding belanden.
 pub(super) fn diagnose(stderr: &str) -> &'static str {
+    permanent_error(stderr).unwrap_or_else(|| {
+        tr(
+            "Temporary network error. Check your connection and try again.",
+            "Tijdelijke netwerkfout. Controleer uw verbinding en probeer opnieuw.",
+        )
+    })
+}
+
+// Alleen tijdelijke netwerkfouten geven None. De herhaalbeslissing hangt
+// daardoor niet af van de ingestelde taal. Toon nooit de ruwe procesuitvoer.
+fn permanent_error(stderr: &str) -> Option<&'static str> {
     let s = stderr.to_ascii_lowercase();
     let has = |parts: &[&str]| parts.iter().any(|needle| s.contains(needle));
-    if has(&["no space", "disk full", "not enough space", "winerror 112"]) {
-        "De schijf is vol. Maak ruimte vrij of kies een andere map."
-    } else if has(&["permission denied", "access is denied", "winerror 5"]) {
-        "Geen schrijfrechten. Kies een andere map."
-    } else if has(&["unsupported url", "no suitable extractor"]) {
-        "Deze website of link wordt niet ondersteund. Controleer de videolink."
-    } else if has(&["drm", "copyright", "encrypted media"]) {
-        selection::DRM
-    } else if has(&["requested format", "no video formats", "no formats found"]) {
-        INCOMPATIBLE
-    } else if has(&[
-        "geo restricted",
-        "not available in your country",
-        "geo-restricted",
-        "geographically restricted",
-    ]) {
-        "Deze video is niet beschikbaar in uw regio."
-    } else if has(&[
-        "private video",
-        "removed",
-        "video unavailable",
-        "video is not available",
-        "http error 404",
-    ]) {
-        selection::PRIVATE
-    } else if has(&[
-        "sign in",
-        "login required",
-        "log in",
-        "members-only",
-        "authentication",
-        "http error 401",
-    ]) {
-        selection::LOGIN
-    } else if has(&["http error 403", "forbidden"]) {
-        "De website weigert toegang (403). Controleer of de link nog geldig en openbaar is."
-    } else if has(&["http error 429", "too many requests", "rate limit"]) {
-        RATE
-    } else if has(&[
-        "http error 5",
-        "temporarily unavailable",
-        "timed out",
-        "timeout",
-        "connection reset",
-        "network is unreachable",
-        "unable to connect",
-        "getaddrinfo failed",
-        "connection refused",
-    ]) {
-        NETWORK
-    } else if has(&[
-        "live stream",
-        "livestream",
-        "is scheduled",
-        "will begin",
-        "upcoming",
-    ]) {
-        selection::LIVE
-    } else if has(&[
-        "unknown option",
-        "no such option",
-        "failed to load python",
-        "failed to execute script",
-        "ffmpeg not found",
-    ]) {
-        "Een hulpprogramma ontbreekt of werkt niet. Herstel de installatie of de vorige versie."
-    } else {
-        "Ophalen is mislukt. Controleer de link of probeer het later opnieuw."
-    }
+    Some(
+        if has(&["no space", "disk full", "not enough space", "winerror 112"]) {
+            tr(
+                "The disk is full. Free up space or choose another folder.",
+                "De schijf is vol. Maak ruimte vrij of kies een andere map.",
+            )
+        } else if has(&["permission denied", "access is denied", "winerror 5"]) {
+            tr(
+                "You do not have write permission. Choose another folder.",
+                "Geen schrijfrechten. Kies een andere map.",
+            )
+        } else if has(&["unsupported url", "no suitable extractor"]) {
+            tr(
+                "This website or link is unsupported. Check the video link.",
+                "Deze website of link wordt niet ondersteund. Controleer de videolink.",
+            )
+        } else if has(&["drm", "copyright", "encrypted media"]) {
+            selection::drm()
+        } else if has(&["requested format", "no video formats", "no formats found"]) {
+            incompatible()
+        } else if has(&[
+            "geo restricted",
+            "not available in your country",
+            "geo-restricted",
+            "geographically restricted",
+        ]) {
+            tr(
+                "This video is unavailable in your region.",
+                "Deze video is niet beschikbaar in uw regio.",
+            )
+        } else if has(&[
+            "private video",
+            "removed",
+            "video unavailable",
+            "video is not available",
+            "http error 404",
+        ]) {
+            selection::private()
+        } else if has(&[
+            "sign in",
+            "login required",
+            "log in",
+            "members-only",
+            "authentication",
+            "http error 401",
+        ]) {
+            selection::login()
+        } else if has(&["http error 403", "forbidden"]) {
+            tr(
+                "The website denied access (403). Check whether the link is still valid and public.",
+                "De website weigert toegang (403). Controleer of de link nog geldig en openbaar is.",
+            )
+        } else if has(&["http error 429", "too many requests", "rate limit"]) {
+            tr(
+                "The website is limiting requests. Wait and try again later.",
+                "De website beperkt het aantal aanvragen. Wacht en probeer later opnieuw.",
+            )
+        } else if has(&[
+            "http error 5",
+            "temporarily unavailable",
+            "timed out",
+            "timeout",
+            "connection reset",
+            "network is unreachable",
+            "unable to connect",
+            "getaddrinfo failed",
+            "connection refused",
+        ]) {
+            return None;
+        } else if has(&[
+            "live stream",
+            "livestream",
+            "is scheduled",
+            "will begin",
+            "upcoming",
+        ]) {
+            selection::live()
+        } else if has(&[
+            "unknown option",
+            "no such option",
+            "failed to load python",
+            "failed to execute script",
+            "ffmpeg not found",
+        ]) {
+            tr(
+                "A tool is missing or faulty. Repair the installation or restore the previous version.",
+                "Een hulpprogramma ontbreekt of werkt niet. Herstel de installatie of de vorige versie.",
+            )
+        } else {
+            tr(
+                "Download failed. Check the link or try again later.",
+                "Ophalen is mislukt. Controleer de link of probeer het later opnieuw.",
+            )
+        },
+    )
 }
 
 fn retry_delay(stderr: &str, attempt: u64) -> Option<u64> {
-    if attempt >= 2 || diagnose(stderr) != NETWORK {
+    if attempt >= 2 || permanent_error(stderr).is_some() {
         return None;
     }
     let lower = stderr.to_ascii_lowercase();
@@ -171,10 +209,10 @@ fn parse(line: &str) -> Option<Record> {
             return None;
         }
         let stage = match v["postprocessor"].as_str()? {
-            "Merger" => "Samenvoegen",
-            "VideoConvertor" | "ExtractAudio" => "Converteren",
-            "MoveFiles" => "Overdracht afronden",
-            _ => "Media verwerken",
+            "Merger" => tr("Merging", "Samenvoegen"),
+            "VideoConvertor" | "ExtractAudio" => tr("Converting", "Converteren"),
+            "MoveFiles" => tr("Finishing transfer", "Overdracht afronden"),
+            _ => tr("Processing media", "Media verwerken"),
         };
         Some(Record::Progress(Event::Stage(stage.into())))
     } else {
@@ -217,7 +255,7 @@ impl Job<'_> {
             )?;
             self.check()?;
             if duplicate {
-                return Err(selection::COLLECTION.into());
+                return Err(selection::collection().into());
             }
             if out.success {
                 // Sommige engineversies schrijven de nabewerking naar stderr.
@@ -237,7 +275,10 @@ impl Job<'_> {
             let Some(delay) = retry_delay(&out.stderr, attempt) else {
                 return Err(diagnose(&out.stderr).into());
             };
-            self.stage("Netwerkfout · opnieuw proberen");
+            self.stage(tr(
+                "Network error · retrying",
+                "Netwerkfout · opnieuw proberen",
+            ));
             for _ in 0..delay * 10 {
                 self.check()?;
                 thread::sleep(Duration::from_millis(100));
@@ -249,13 +290,17 @@ impl Job<'_> {
     pub(super) fn inspect(&mut self) -> Result<Value, String> {
         for flat in ["--flat-playlist", "--no-flat-playlist"] {
             let (out, _) = self.execute(&[flat, "--dump-single-json", "--skip-download"], false)?;
-            let info: Value = serde_json::from_str(&out.stdout)
-                .map_err(|_| "De broninformatie is ongeldig of te groot.")?;
+            let info: Value = serde_json::from_str(&out.stdout).map_err(|_| {
+                tr(
+                    "The source information is invalid or too large.",
+                    "De broninformatie is ongeldig of te groot.",
+                )
+            })?;
             if selection::check_source(&info)? {
                 return Ok(info);
             }
         }
-        Err(selection::COLLECTION.into())
+        Err(selection::collection().into())
     }
 
     pub(super) fn acquire(&mut self, stream: &mut Stream, audio: bool) -> Result<(), String> {
@@ -263,9 +308,9 @@ impl Job<'_> {
             return storage::validate(self.work, path);
         }
         self.stage(if audio {
-            "Audio downloaden"
+            tr("Downloading audio", "Audio downloaden")
         } else {
-            "Video downloaden"
+            tr("Downloading video", "Video downloaden")
         });
         // Geen automatische samenvoeging: elk formaat krijgt een eigen ontvangst-
         // bevestiging en kan na een containerkeuze opnieuw worden gebruikt.
@@ -295,11 +340,11 @@ impl Job<'_> {
             ],
             true,
         )?;
-        let file = file.ok_or(MISSING)?;
+        let file = file.ok_or_else(missing)?;
         storage::validate(self.work, &file)?;
         let stem = format!("bron{}", stream.index);
         if file.file_stem().and_then(|v| v.to_str()) != Some(stem.as_str()) {
-            return Err(MISSING.into());
+            return Err(missing().into());
         }
         stream.path = Some(file);
         Ok(())
@@ -379,7 +424,10 @@ mod tests {
 
     #[test]
     fn retries_are_bounded_and_do_not_leak_secrets() {
-        assert_eq!(diagnose("Requested format is not available"), INCOMPATIBLE);
+        assert_eq!(
+            diagnose("Requested format is not available"),
+            incompatible()
+        );
         assert_eq!(retry_delay("timed out", 0), Some(1));
         assert_eq!(retry_delay("timed out", 1), Some(3));
         assert_eq!(retry_delay("timed out", 2), None);

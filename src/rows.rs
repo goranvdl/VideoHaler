@@ -2,6 +2,7 @@ use eframe::egui::{self, *};
 use std::path::PathBuf;
 use videohaler::{
     engine::{Choice, Mode},
+    i18n::{Language, language, tr},
     queue::{Status, Task},
 };
 pub enum Action {
@@ -23,7 +24,11 @@ fn amount(n: f64) -> String {
     } else {
         (n, "B")
     };
-    format!("{value:.1} {unit}").replace('.', ",")
+    let text = format!("{value:.1} {unit}");
+    match language() {
+        Language::English => text,
+        Language::Dutch => text.replace('.', ","),
+    }
 }
 fn duration(t: f64) -> String {
     let t = t as u64;
@@ -69,9 +74,10 @@ fn progress(ui: &mut Ui, t: &Task) {
                 .desired_height(5.),
         );
         line += &format!(
-            "  ·  {:.0}%  ·  {} van {}",
+            "  ·  {:.0}%  ·  {} {} {}",
             portion * 100.,
             amount(p.bytes as f64),
+            tr("of", "van"),
             amount(total as f64)
         );
     } else {
@@ -82,11 +88,15 @@ fn progress(ui: &mut Ui, t: &Task) {
         line += &format!("  ·  {}/s", amount(speed))
     }
     if let Some(eta) = p.eta.filter(|s| s.is_finite() && *s >= 0.) {
-        line += &if eta < 60. {
-            format!("  ·  nog {eta:.0} sec")
+        let remaining = if eta < 60. {
+            format!("{eta:.0} {}", tr("s", "sec"))
         } else {
-            format!("  ·  nog {}", duration(eta))
-        }
+            duration(eta)
+        };
+        line += &match language() {
+            Language::English => format!("  ·  {remaining} left"),
+            Language::Dutch => format!("  ·  nog {remaining}"),
+        };
     }
     ui.label(RichText::new(line).size(13.));
 }
@@ -126,7 +136,7 @@ pub fn row(ui: &mut Ui, t: &Task, mark: bool) -> Option<Action> {
                     if t.options.mode == Mode::Video {
                         "Video"
                     } else {
-                        "Alleen audio"
+                        tr("Audio only", "Alleen audio")
                     }
                 );
                 if t.options.mode != Mode::Video {
@@ -151,7 +161,7 @@ pub fn row(ui: &mut Ui, t: &Task, mark: bool) -> Option<Action> {
                     );
                     if cancel
                         && ui
-                            .add_enabled(!t.stopping(), Button::new("Annuleren"))
+                            .add_enabled(!t.stopping(), Button::new(tr("Cancel", "Annuleren")))
                             .clicked()
                     {
                         action = Some(Action::Cancel)
@@ -160,10 +170,10 @@ pub fn row(ui: &mut Ui, t: &Task, mark: bool) -> Option<Action> {
                 ui.add(Label::new(RichText::new(meta).size(13.).weak()).truncate());
                 match &t.status {
                     Status::Waiting => {
-                        ui.label("In wachtrij");
+                        ui.label(tr("Queued", "In wachtrij"));
                     }
                     Status::Running if t.stopping() => {
-                        ui.label("Bezig met annuleren…");
+                        ui.label(tr("Cancelling…", "Bezig met annuleren…"));
                     }
                     Status::Running => progress(ui, t),
                     Status::Done(m) => {
@@ -190,24 +200,34 @@ pub fn row(ui: &mut Ui, t: &Task, mark: bool) -> Option<Action> {
                                 vec![c + vec2(-6., 0.), c + vec2(-2., 4.), c + vec2(6., -5.)],
                                 Stroke::new(2_f32, green),
                             ));
-                            ui.label(RichText::new("Voltooid").color(green).strong());
+                            ui.label(
+                                RichText::new(tr("Completed", "Voltooid"))
+                                    .color(green)
+                                    .strong(),
+                            );
                             ui.label(format!("{dim}{ext}  ·  {}", amount(m.size as f64)));
                             if m.silent {
-                                ui.label("Deze bron heeft geen geluid.");
+                                ui.label(tr(
+                                    "This source has no audio.",
+                                    "Deze bron heeft geen geluid.",
+                                ));
                             }
                         });
                         ui.horizontal_wrapped(|ui| {
                             if ui
-                                .button("Bestand openen")
+                                .button(tr("Open file", "Bestand openen"))
                                 .on_hover_text(m.path.display().to_string())
                                 .clicked()
                             {
                                 action = Some(Action::Open(m.path.clone(), false))
                             }
-                            if ui.button("In Verkenner tonen").clicked() {
+                            if ui
+                                .button(tr("Show in File Explorer", "In Verkenner tonen"))
+                                .clicked()
+                            {
                                 action = Some(Action::Open(m.path.clone(), true))
                             }
-                            if ui.link("Uit lijst").clicked() {
+                            if ui.link(tr("Remove from list", "Uit lijst")).clicked() {
                                 action = Some(Action::Remove)
                             }
                         });
@@ -215,18 +235,18 @@ pub fn row(ui: &mut Ui, t: &Task, mark: bool) -> Option<Action> {
                     Status::Cancelled | Status::Failed(_) => {
                         if let Status::Failed(reason) = &t.status {
                             ui.label(
-                                RichText::new(format!("Mislukt  ·  {reason}"))
+                                RichText::new(format!("{}  ·  {reason}", tr("Failed", "Mislukt")))
                                     .color(ui.visuals().error_fg_color),
                             );
                         } else {
-                            ui.label("Geannuleerd");
+                            ui.label(tr("Cancelled", "Geannuleerd"));
                         }
                         ui.horizontal_wrapped(|ui| {
-                            if ui.button("Opnieuw proberen").clicked() {
+                            if ui.button(tr("Retry", "Opnieuw proberen")).clicked() {
                                 action = Some(Action::Retry)
                             }
                             if matches!(t.status, Status::Failed(_))
-                                && ui.link("Andere map").clicked()
+                                && ui.link(tr("Change folder", "Andere map")).clicked()
                             {
                                 action = Some(Action::Relocate);
                             }
@@ -234,37 +254,44 @@ pub fn row(ui: &mut Ui, t: &Task, mark: bool) -> Option<Action> {
                                 && ui.link("Details").clicked()
                             {
                                 action = Some(Action::Details(format!(
-                                    "{}  ·  {}\nFase: {}\n{}\n\n{}",
+                                    "{}  ·  {}\n{} · {}\n{}\n\n{}",
                                     t.source,
                                     t.options.format(),
+                                    tr("Stage", "Fase"),
                                     t.stage,
                                     msg,
                                     t.options.quality()
                                 )))
                             }
-                            if ui.link("Uit lijst").clicked() {
+                            if ui.link(tr("Remove from list", "Uit lijst")).clicked() {
                                 action = Some(Action::Remove)
                             }
                         });
                     }
                     Status::Choosing(choices) => {
-                        ui.strong("Keuze nodig");
+                        ui.strong(tr("Choose a format", "Keuze nodig"));
                         for c in choices {
                             if ui.button(&c.label).clicked() {
                                 action = Some(Action::Choose(c.clone()))
                             }
                         }
-                        if ui.link("Annuleren").clicked() {
+                        if ui.link(tr("Cancel", "Annuleren")).clicked() {
                             action = Some(Action::Cancel)
                         }
                     }
                     Status::Relocate(reason) => {
-                        ui.label(format!("Keuze nodig  ·  {reason}"));
+                        ui.label(format!(
+                            "{}  ·  {reason}",
+                            tr("Choose a folder", "Keuze nodig")
+                        ));
                         ui.horizontal_wrapped(|ui| {
-                            if ui.button("Andere map kiezen").clicked() {
+                            if ui
+                                .button(tr("Choose another folder", "Andere map kiezen"))
+                                .clicked()
+                            {
                                 action = Some(Action::Relocate)
                             }
-                            if ui.link("Annuleren").clicked() {
+                            if ui.link(tr("Cancel", "Annuleren")).clicked() {
                                 action = Some(Action::Cancel)
                             }
                         });

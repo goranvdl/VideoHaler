@@ -1,13 +1,42 @@
-use super::{Choice, Event, INCOMPATIBLE, Mode, NO_AUDIO, Outcome};
+use super::{Choice, Event, Mode, Outcome, incompatible, no_audio};
+use crate::i18n::tr;
 use serde_json::Value;
 use std::path::PathBuf;
 
-pub(super) const COLLECTION: &str =
-    "Plak een link naar één video, geen afspeellijst, kanaal of profiel.";
-pub(super) const LIVE: &str = "Dit is een live-uitzending. Probeer de opname na afloop.";
-pub(super) const DRM: &str = "Deze media zijn beveiligd en kunnen niet worden opgeslagen.";
-pub(super) const PRIVATE: &str = "Deze video is privé, verwijderd of niet beschikbaar.";
-pub(super) const LOGIN: &str = "Voor deze video is een aanmelding of abonnement nodig.";
+pub(super) fn collection() -> &'static str {
+    tr(
+        "Playlists, channels and profiles are unsupported. Paste a link to a single video.",
+        "Plak een link naar één video, geen afspeellijst, kanaal of profiel.",
+    )
+}
+
+pub(super) fn live() -> &'static str {
+    tr(
+        "This is a live stream. Try the recording once the stream ends.",
+        "Dit is een live-uitzending. Probeer de opname na afloop.",
+    )
+}
+
+pub(super) fn drm() -> &'static str {
+    tr(
+        "This media is protected and cannot be saved.",
+        "Deze media zijn beveiligd en kunnen niet worden opgeslagen.",
+    )
+}
+
+pub(super) fn private() -> &'static str {
+    tr(
+        "This video is private, removed or unavailable.",
+        "Deze video is privé, verwijderd of niet beschikbaar.",
+    )
+}
+
+pub(super) fn login() -> &'static str {
+    tr(
+        "This video requires sign-in or a subscription.",
+        "Voor deze video is een aanmelding of abonnement nodig.",
+    )
+}
 
 pub(super) fn check_source(info: &Value) -> Result<bool, String> {
     let kind = info["_type"].as_str().unwrap_or("video");
@@ -23,7 +52,7 @@ pub(super) fn check_source(info: &Value) -> Result<bool, String> {
         .iter()
         .any(|key| !info[key].is_null())
     {
-        return Err(COLLECTION.into());
+        return Err(collection().into());
     }
     if info["is_live"] == true
         || info["is_upcoming"] == true
@@ -32,14 +61,14 @@ pub(super) fn check_source(info: &Value) -> Result<bool, String> {
             Some("is_live" | "is_upcoming" | "post_live")
         )
     {
-        return Err(LIVE.into());
+        return Err(live().into());
     }
     if info["has_drm"] == true {
-        return Err(DRM.into());
+        return Err(drm().into());
     }
     match info["availability"].as_str() {
-        Some("private") => Err(PRIVATE.into()),
-        Some("needs_auth" | "premium_only" | "subscriber_only") => Err(LOGIN.into()),
+        Some("private") => Err(private().into()),
+        Some("needs_auth" | "premium_only" | "subscriber_only") => Err(login().into()),
         _ => Ok(kind == "video"),
     }
 }
@@ -101,14 +130,14 @@ impl Plan {
 
     fn choice(self) -> Choice {
         let size = match (self.width, self.height) {
-            (0, 0) => "Bronkwaliteit".to_owned(),
+            (0, 0) => tr("Source quality", "Bronkwaliteit").to_owned(),
             (0, h) => format!("{h}p"),
-            (w, 0) => format!("{w} px breed"),
+            (w, 0) => format!("{w} px {}", tr("wide", "breed")),
             (w, h) => format!("{w} × {h}"),
         };
         let container = if self.mkv { "MKV" } else { "MP4" };
         let note = if self.exceed {
-            " · boven ingestelde grens"
+            tr(" · above the selected limit", " · boven ingestelde grens")
         } else {
             ""
         };
@@ -265,10 +294,10 @@ pub(super) fn decide(info: &Value, mode: Mode, cap: Option<u32>) -> Result<(Plan
         .unwrap_or_else(|| std::slice::from_ref(info));
     let formats: Vec<_> = raw.iter().enumerate().filter_map(Format::parse).collect();
     if formats.is_empty() && raw.iter().any(|f| f["has_drm"] == true) {
-        return Err(DRM.into());
+        return Err(drm().into());
     }
     if formats.is_empty() {
-        return Err(INCOMPATIBLE.into());
+        return Err(incompatible().into());
     }
     let sound = |mp4| {
         formats
@@ -278,7 +307,7 @@ pub(super) fn decide(info: &Value, mode: Mode, cap: Option<u32>) -> Result<(Plan
     };
     let audio = sound(false);
     if mode != Mode::Video {
-        return Ok((plan_for(audio.ok_or(NO_AUDIO)?, None, None), false));
+        return Ok((plan_for(audio.ok_or_else(no_audio)?, None, None), false));
     }
     let video = |max: Option<u32>, alternative_to: Option<&str>| {
         formats
@@ -291,9 +320,10 @@ pub(super) fn decide(info: &Value, mode: Mode, cap: Option<u32>) -> Result<(Plan
             .max_by_key(|f| f.video_key())
     };
 
-    let main = video(cap, None)
-        .or_else(|| video(None, None))
-        .ok_or("Er is alleen audio beschikbaar. Kies Alleen audio.")?;
+    let main = video(cap, None).or_else(|| video(None, None)).ok_or(tr(
+        "Only audio is available. Choose Audio only.",
+        "Er is alleen audio beschikbaar. Kies Alleen audio.",
+    ))?;
     let separate = if main.audio == "none" {
         audio
     } else if main.audio.is_empty() {

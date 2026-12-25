@@ -1,5 +1,6 @@
 #![windows_subsystem = "windows"]
 mod desktop;
+mod first_run;
 mod maintenance;
 mod rows;
 #[cfg(test)]
@@ -16,6 +17,7 @@ use std::{
 };
 use videohaler::{
     engine::Mode,
+    i18n::{self, Language, tr},
     input::{self, Batch},
     queue::{Queue, Status},
     settings::{LIMITS, Settings, Theme},
@@ -31,24 +33,42 @@ fn main() {
     if let Err(message) = launch() {
         rfd::MessageDialog::new()
             .set_title(NAME)
-            .set_description(format!("VideoHaler kon niet starten.\n{message}"))
+            .set_description(format!(
+                "{}\n{message}",
+                tr(
+                    "VideoHaler could not start.",
+                    "VideoHaler kon niet starten."
+                )
+            ))
             .set_level(rfd::MessageLevel::Error)
             .show();
     }
 }
 fn launch() -> Result<(), String> {
-    let data =
-        PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or("Lokale appgegevens niet gevonden.")?)
-            .join(NAME);
+    let data = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or(tr(
+        "Local application data could not be found.",
+        "Lokale appgegevens niet gevonden.",
+    ))?)
+    .join(NAME);
     let install = std::env::current_exe()
-        .map_err(|_| "Programmamap ontbreekt.")?
+        .map_err(|_| {
+            tr(
+                "The application folder is missing.",
+                "Programmamap ontbreekt.",
+            )
+        })?
         .parent()
         .unwrap()
         .to_path_buf();
     let (prefs, mut note) = Settings::load(&data);
+    i18n::set_language(prefs.language);
     let broken = storage::workdir(&prefs.output.folder, &[install.clone(), data.clone()]).is_err();
     if broken {
-        note = "Kies een beschikbare downloadmap bij Instellingen.".into()
+        note = tr(
+            "Choose an available download folder in Settings.",
+            "Kies een beschikbare downloadmap bij Instellingen.",
+        )
+        .into()
     }
     let icon =
         eframe::icon_data::from_png_bytes(include_bytes!("../assets/VideoHaler.png")).unwrap();
@@ -121,6 +141,7 @@ fn launch() -> Result<(), String> {
             let (tx, rx) = mpsc::channel();
             let save = settings_worker(data.clone(), ctx.clone(), tx.clone());
             let app = App {
+                setup: videohaler::provision::required(&install).then(first_run::Setup::default),
                 queue: Queue::new(ctx, &install, &data),
                 maintenance: Maintenance::new(ctx, &install, &data),
                 logo: texture,
@@ -164,7 +185,11 @@ fn settings_worker(data: PathBuf, ctx: Context, tx: mpsc::Sender<Reply>) -> mpsc
             }
             if prefs.save(&data).is_err() {
                 let _ = tx.send(Reply::Problem(
-                    "Instellingen opslaan mislukt. Controleer uw schrijfrechten.".into(),
+                    tr(
+                        "Could not save your settings. Check your write permissions.",
+                        "Instellingen opslaan mislukt. Controleer uw schrijfrechten.",
+                    )
+                    .into(),
                 ));
                 ctx.request_repaint()
             }
@@ -173,6 +198,7 @@ fn settings_worker(data: PathBuf, ctx: Context, tx: mpsc::Sender<Reply>) -> mpsc
     s
 }
 struct App {
+    setup: Option<first_run::Setup>,
     queue: Queue,
     maintenance: Maintenance,
     logo: TextureHandle,
@@ -202,6 +228,24 @@ fn primary(text: &str) -> Button<'static> {
     .fill(BLUE)
     .corner_radius(8)
 }
+fn language_picker(ui: &mut Ui, prefs: &mut Settings) {
+    ui.horizontal_wrapped(|ui| {
+        ui.label(tr("Language", "Taal"));
+        for (lang, name) in [
+            (Language::English, "English"),
+            (Language::Dutch, "Nederlands"),
+        ] {
+            if ui
+                .selectable_value(&mut prefs.language, lang, name)
+                .changed()
+            {
+                i18n::set_language(lang);
+                ui.ctx().request_repaint();
+            }
+        }
+    });
+}
+
 fn mode(prefs: &mut Settings, ui: &mut Ui) {
     if ui
         .selectable_label(prefs.output.mode == Mode::Video, "Video")
@@ -210,7 +254,10 @@ fn mode(prefs: &mut Settings, ui: &mut Ui) {
         prefs.output.mode = Mode::Video
     }
     if ui
-        .selectable_label(prefs.output.mode != Mode::Video, "Alleen audio")
+        .selectable_label(
+            prefs.output.mode != Mode::Video,
+            tr("Audio only", "Alleen audio"),
+        )
         .clicked()
     {
         prefs.output.mode = prefs.audio
@@ -238,7 +285,7 @@ impl App {
         let folder = self.prefs.output.folder.clone();
         thread::spawn(move || {
             let path = rfd::FileDialog::new()
-                .set_title("Downloadmap kiezen")
+                .set_title(tr("Choose download folder", "Downloadmap kiezen"))
                 .set_directory(folder)
                 .pick_folder();
             if let Some(p) = path.as_ref()
@@ -263,11 +310,19 @@ impl App {
         self.note.clear();
         if let Some(text) = paste {
             if text.trim().is_empty() {
-                self.note = "Geen tekst op het klembord. Typ een link of probeer opnieuw.".into();
+                self.note = tr(
+                    "The clipboard is empty. Type a link or try again.",
+                    "Geen tekst op het klembord. Typ een link of probeer opnieuw.",
+                )
+                .into();
                 return;
             }
             if text.len() > 1024 * 1024 {
-                self.note = "De invoer is te lang. Plak minder links tegelijk.".into();
+                self.note = tr(
+                    "The input is too long. Paste fewer links at a time.",
+                    "De invoer is te lang. Plak minder links tegelijk.",
+                )
+                .into();
                 return;
             }
             self.text = text;
@@ -285,11 +340,11 @@ impl App {
             self.text.clear();
             self.dialog = Some(Dialog::Batch(b))
         } else if b.duplicates > 0 {
-            self.note = input::DUPLICATE.into();
+            self.note = input::duplicate().into();
             self.text.clear();
             self.request_focus = true;
         } else if b.links.is_empty() {
-            self.note = input::INVALID.into();
+            self.note = input::invalid().into();
         } else {
             self.enqueue(b.links)
         }
@@ -298,9 +353,11 @@ impl App {
         match arboard::Clipboard::new().and_then(|mut c| c.get_text()) {
             Ok(raw) => self.submit(Some(raw), explicit),
             Err(_) => {
-                self.note =
-                    "Geen tekst beschikbaar op het klembord. Typ een link of probeer opnieuw."
-                        .into()
+                self.note = tr(
+                    "No text available on the clipboard. Type a link or try again.",
+                    "Geen tekst beschikbaar op het klembord. Typ een link of probeer opnieuw.",
+                )
+                .into()
             }
         }
     }
@@ -339,7 +396,7 @@ impl App {
             ui.spacing_mut().item_spacing.x = 10.;
             let edit = TextEdit::singleline(&mut self.text)
                 .id(id)
-                .hint_text("Plak hier een videolink")
+                .hint_text(tr("Paste a video link here", "Plak hier een videolink"))
                 .font(FontId::proportional(16.))
                 .vertical_align(Align::Center)
                 .margin(Margin::symmetric(12, 9))
@@ -360,23 +417,29 @@ impl App {
                 start = true
             }
             edit.context_menu(|ui| {
-                if ui.button("Plakken").clicked() {
+                if ui.button(tr("Paste", "Plakken")).clicked() {
                     paste = true;
                     ui.close()
                 }
-                if ui.button("Plakken en downloaden").clicked() {
+                if ui
+                    .button(tr("Paste and download", "Plakken en downloaden"))
+                    .clicked()
+                {
                     self.clipboard(true);
                     ui.close()
                 }
-                if ui.button("Wissen").clicked() {
+                if ui.button(tr("Clear", "Wissen")).clicked() {
                     self.text.clear();
                     ui.close()
                 }
             });
             let button = if manual {
-                primary("Downloaden")
+                primary(tr("Download", "Downloaden"))
             } else {
-                primary("      Plakken en downloaden")
+                primary(tr(
+                    "      Paste and download",
+                    "      Plakken en downloaden",
+                ))
             };
             let response = ui
                 .add_sized(
@@ -391,9 +454,15 @@ impl App {
                     button,
                 )
                 .on_hover_text(if manual {
-                    "Download de ingevulde link (Enter)"
+                    tr(
+                        "Download this link (Enter)",
+                        "Download de ingevulde link (Enter)",
+                    )
                 } else {
-                    "Lees de link van het klembord en start direct"
+                    tr(
+                        "Paste the link from the clipboard and start downloading",
+                        "Lees de link van het klembord en start direct",
+                    )
                 });
             if !manual {
                 let c = response.rect.center() + vec2(-91., 0.);
@@ -446,7 +515,7 @@ impl App {
             };
             if ui
                 .link(if label.is_empty() {
-                    "Map kiezen".into()
+                    tr("Choose folder", "Map kiezen").into()
                 } else {
                     label
                 })
@@ -468,7 +537,7 @@ impl App {
                     Color32::from_rgb(139, 72, 5)
                 };
                 ui.label(RichText::new(&self.note).color(color));
-                if ui.small_button("Sluiten").clicked() {
+                if ui.small_button(tr("Close", "Sluiten")).clicked() {
                     self.note.clear()
                 }
             });
@@ -480,8 +549,11 @@ impl App {
             ui.label(RichText::new(NAME).size(24.).strong());
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if ui
-                    .add(Button::new(RichText::new("⚙  Instellingen").size(14.)).frame(false))
-                    .on_hover_text("Instellingen")
+                    .add(
+                        Button::new(RichText::new(tr("⚙  Settings", "⚙  Instellingen")).size(14.))
+                            .frame(false),
+                    )
+                    .on_hover_text(tr("Settings", "Instellingen"))
                     .clicked()
                 {
                     self.dialog = Some(Dialog::Settings)
@@ -494,7 +566,7 @@ impl App {
         ui.separator();
         ui.add_space(2.);
         ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new("Wachtrij").size(17.).strong());
+            ui.label(RichText::new(tr("Queue", "Wachtrij")).size(17.).strong());
             if !self.queue.tasks.is_empty() {
                 ui.weak(self.queue.tasks.len().to_string());
             }
@@ -506,8 +578,8 @@ impl App {
             {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if ui
-                        .link("Voltooide taken wissen")
-                        .on_hover_text("Bestanden blijven bewaard")
+                        .link(tr("Clear completed", "Voltooide taken wissen"))
+                        .on_hover_text(tr("Your files will be kept", "Bestanden blijven bewaard"))
                         .clicked()
                     {
                         self.queue
@@ -550,11 +622,21 @@ impl App {
                     ));
                     ui.add_space(2.);
                 }
-                ui.label(RichText::new("Je wachtrij is leeg").strong().size(17.));
+                ui.label(
+                    RichText::new(tr("Your queue is empty", "Je wachtrij is leeg"))
+                        .strong()
+                        .size(17.),
+                );
                 ui.weak(if self.prefs.auto_paste {
-                    "Kopieer een videolink en druk hier op Ctrl+V."
+                    tr(
+                        "Copy a video link and press Ctrl+V here.",
+                        "Kopieer een videolink en druk hier op Ctrl+V.",
+                    )
                 } else {
-                    "Plak een videolink en klik op Downloaden."
+                    tr(
+                        "Paste a video link and click Download.",
+                        "Plak een videolink en klik op Downloaden.",
+                    )
                 });
             });
         } else {
@@ -594,7 +676,7 @@ impl App {
         let video = self.prefs.output.mode == Mode::Video;
         if video {
             ui.horizontal_wrapped(|ui| {
-                ui.label("Kwaliteit");
+                ui.label(tr("Quality", "Kwaliteit"));
                 ComboBox::from_id_salt("kwaliteit")
                     .selected_text(self.prefs.output.quality())
                     .show_ui(ui, |ui| {
@@ -603,20 +685,20 @@ impl App {
                                 &mut self.prefs.output.limit,
                                 l,
                                 l.map_or_else(
-                                    || "Beste kwaliteit".into(),
-                                    |x| format!("Maximaal {x}p"),
+                                    || tr("Best quality", "Beste kwaliteit").into(),
+                                    |x| format!("{} {x}p", tr("Up to", "Maximaal")),
                                 ),
                             );
                         }
                     });
-                ui.weak("Bij voorkeur MP4");
+                ui.weak(tr("Prefer MP4", "Bij voorkeur MP4"));
             });
         } else {
             ui.horizontal_wrapped(|ui| {
                 for (v, s) in [
                     (Mode::M4a, "M4A"),
                     (Mode::Mp3, "MP3"),
-                    (Mode::Original, "Originele audio"),
+                    (Mode::Original, tr("Original audio", "Originele audio")),
                 ] {
                     if ui.selectable_value(&mut self.prefs.audio, v, s).clicked() {
                         self.prefs.output.mode = v;
@@ -627,10 +709,10 @@ impl App {
         ui.add(Label::new(self.prefs.output.folder.display().to_string()).truncate())
             .on_hover_text(self.prefs.output.folder.display().to_string());
         ui.horizontal_wrapped(|ui| {
-            if ui.button("Map kiezen…").clicked() {
+            if ui.button(tr("Choose folder…", "Map kiezen…")).clicked() {
                 self.pick(ui.ctx(), None)
             }
-            if ui.button("Map openen").clicked() {
+            if ui.button(tr("Open folder", "Map openen")).clicked() {
                 self.open(ui.ctx(), self.prefs.output.folder.clone(), true, false)
             }
         });
@@ -638,23 +720,28 @@ impl App {
             ui.label(&self.note);
         }
         ui.horizontal_wrapped(|ui| {
-            ui.label("Gelijktijdige taken");
+            ui.label(tr("Concurrent downloads", "Gelijktijdige taken"));
             for n in 1..=4 {
                 ui.selectable_value(&mut self.prefs.workers, n, n.to_string());
             }
         });
         ui.checkbox(
             &mut self.prefs.auto_paste,
-            "Automatisch starten bij plakken",
+            tr(
+                "Start automatically on paste",
+                "Automatisch starten bij plakken",
+            ),
         );
     }
     fn appearance(&mut self, ui: &mut Ui) {
-        ui.label("Thema");
+        language_picker(ui, &mut self.prefs);
+        ui.add_space(6.);
+        ui.label(tr("Theme", "Thema"));
         ui.horizontal_wrapped(|ui| {
             for (theme, label) in [
-                (Theme::Windows, "Windows volgen"),
-                (Theme::Licht, "Licht"),
-                (Theme::Donker, "Donker"),
+                (Theme::Windows, tr("Match Windows", "Windows volgen")),
+                (Theme::Licht, tr("Light", "Licht")),
+                (Theme::Donker, tr("Dark", "Donker")),
             ] {
                 ui.selectable_value(&mut self.prefs.theme, theme, label);
             }
@@ -662,10 +749,25 @@ impl App {
     }
     fn maintenance(&mut self, ui: &mut Ui) {
         self.maintenance.view(ui, &mut self.prefs.auto_update);
-        ui.collapsing("Over VideoHaler",|ui|{
+        if ui
+            .add_enabled(
+                !self.queue.active() && self.maintenance.idle(),
+                Button::new(tr("Repair tools…", "Hulpmiddelen herstellen…")),
+            )
+            .on_disabled_hover_text(tr(
+                "Wait for downloads and the update check to finish.",
+                "Wacht tot de wachtrij en de updatecontrole klaar zijn.",
+            ))
+            .clicked()
+        {
+            self.setup = Some(first_run::Setup::repair());
+        }
+        ui.collapsing(tr("About VideoHaler", "Over VideoHaler"),|ui|{
             ui.label(format!("{NAME} {}",env!("CARGO_PKG_VERSION")));
-            ui.label("Download alleen als je daarvoor toestemming hebt en de voorwaarden dit toestaan. De bron ontvangt je verzoek. Updatecontroles maken contact met GitHub. Ondersteuning van websites kan veranderen.");
-            if ui.link("Licenties bekijken").clicked(){self.open(ui.ctx(),self.install.join("licenses"),true,false)}
+            ui.label(tr("© 2026 goranvdl · GPLv3 · Provided without warranty. You may share and modify VideoHaler under this license.", "© 2026 goranvdl · GPLv3 · Zonder garantie. Je mag VideoHaler onder deze licentie delen en wijzigen."));
+            ui.hyperlink_to(tr("Source code and license", "Broncode en licentie"), "https://github.com/goranvdl/VideoHaler");
+            ui.label(tr("Download only with permission and where the site’s terms allow it. The site receives your request. Update checks contact GitHub. Website support may change.", "Download alleen als je daarvoor toestemming hebt en de voorwaarden dit toestaan. De bron ontvangt je verzoek. Updatecontroles maken contact met GitHub. Ondersteuning van websites kan veranderen."));
+            if ui.link(tr("View licenses", "Licenties bekijken")).clicked(){self.open(ui.ctx(),self.install.join("licenses"),true,false)}
         });
     }
     fn modal(&mut self, ctx: &Context) {
@@ -687,17 +789,21 @@ impl App {
                 match &dialog {
                     Dialog::Settings => {
                         ui.horizontal(|ui| {
-                            ui.heading("Instellingen");
+                            ui.heading(tr("Settings", "Instellingen"));
                             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                if ui.add(primary("Gereed")).clicked() {
+                                if ui.add(primary(tr("Done", "Gereed"))).clicked() {
                                     close = true;
                                 }
                             });
                         });
                         ui.horizontal_wrapped(|ui| {
-                            for (i, s) in ["Downloads", "Weergave", "Onderhoud"]
-                                .into_iter()
-                                .enumerate()
+                            for (i, s) in [
+                                "Downloads",
+                                tr("Appearance", "Weergave"),
+                                tr("Maintenance", "Onderhoud"),
+                            ]
+                            .into_iter()
+                            .enumerate()
                             {
                                 ui.selectable_value(&mut self.section, i as u8, s);
                             }
@@ -719,25 +825,28 @@ impl App {
                             });
                     }
                     Dialog::Batch(b) => {
-                        ui.heading("Meerdere links");
+                        ui.heading(tr("Multiple links", "Meerdere links"));
                         ui.label(format!(
-                            "{} geldig   ·   {} dubbel   ·   {} ongeldig",
+                            "{} {}   ·   {} {}   ·   {} {}",
                             b.links.len(),
+                            tr("valid", "geldig"),
                             b.duplicates,
-                            b.invalid
+                            tr("duplicate", "dubbel"),
+                            b.invalid,
+                            tr("invalid", "ongeldig")
                         ));
                         ui.horizontal_wrapped(|ui| {
                             if ui
                                 .add_enabled(
                                     !b.links.is_empty(),
-                                    primary("Geldige links toevoegen"),
+                                    primary(tr("Add valid links", "Geldige links toevoegen")),
                                 )
                                 .clicked()
                             {
                                 self.enqueue(b.links.clone());
                                 close = true;
                             }
-                            if ui.button("Annuleren").clicked() {
+                            if ui.button(tr("Cancel", "Annuleren")).clicked() {
                                 self.text.clear();
                                 close = true;
                             }
@@ -747,22 +856,37 @@ impl App {
                         ui.heading("Details");
                         ui.label(msg);
                         ui.horizontal_wrapped(|ui| {
-                            if ui.button("Details kopiëren").clicked() {
+                            if ui.button(tr("Copy details", "Details kopiëren")).clicked() {
                                 ctx.copy_text(msg.clone())
                             }
-                            if ui.button("Sluiten").clicked() {
+                            if ui.button(tr("Close", "Sluiten")).clicked() {
                                 close = true
                             }
                         });
                     }
                     Dialog::Exit => {
-                        ui.heading("Er staan nog taken in de wachtrij");
-                        ui.label("Bij stoppen gaan onvoltooide downloads verloren.");
+                        ui.heading(tr(
+                            "Downloads are still in the queue",
+                            "Er staan nog taken in de wachtrij",
+                        ));
+                        ui.label(tr(
+                            "If you quit now, unfinished downloads will be lost.",
+                            "Bij stoppen gaan onvoltooide downloads verloren.",
+                        ));
                         ui.horizontal_wrapped(|ui| {
-                            if ui.add(primary("Doorgaan met downloaden")).clicked() {
+                            if ui
+                                .add(primary(tr(
+                                    "Continue downloading",
+                                    "Doorgaan met downloaden",
+                                )))
+                                .clicked()
+                            {
                                 close = true
                             }
-                            if ui.button("Taken stoppen en afsluiten").clicked() {
+                            if ui
+                                .button(tr("Stop downloads and quit", "Taken stoppen en afsluiten"))
+                                .clicked()
+                            {
                                 self.quitting = true;
                                 for task in &mut self.queue.tasks {
                                     task.cancel()
@@ -822,6 +946,18 @@ impl eframe::App for App {
             Theme::Licht => ThemePreference::Light,
             Theme::Donker => ThemePreference::Dark,
         });
+        if let Some(setup) = &mut self.setup {
+            if setup.show(ctx, &self.install, &self.logo, &mut self.prefs) {
+                self.setup = None;
+                self.maintenance = Maintenance::new(ctx, &self.install, &self.data);
+                self.request_focus = true;
+                ctx.request_repaint();
+            }
+            if self.prefs != before {
+                let _ = self.save.send(self.prefs.clone());
+            }
+            return;
+        }
         CentralPanel::default()
             .frame(Frame::central_panel(&ctx.style()).inner_margin(Margin::symmetric(22, 18)))
             .show(ctx, |ui| {

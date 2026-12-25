@@ -3,6 +3,7 @@
 param(
     [Parameter(Mandatory)][string]$Application,
     [Parameter(Mandatory)][string]$Output,
+    [switch]$Public,
     [ValidatePattern('^[0-9a-fA-F]{40}$')][string]$SigningThumbprint,
     [ValidatePattern('^https://[a-zA-Z0-9./_-]+$')][string]$TimestampServer='https://timestamp.digicert.com',
     [ValidatePattern('^\d+\.\d+\.\d+$')][string]$TestVersion
@@ -35,18 +36,26 @@ $saveNsisDir = $env:NSISDIR
 try {
     Add-Payload $Application "$product.exe"
     Add-Payload "$Root\assets\$product.ico" "$product.ico"
+    Add-Payload "$Root\LICENSE" "licenses\$product-GPL-3.0.txt"
+    $sysroot = rustc --print sysroot
+    if ($LASTEXITCODE) { throw 'De standaardbibliotheek van Rust ontbreekt.' }
+    Add-Payload "$sysroot\share\doc\rust\COPYRIGHT-library.html" 'licenses\rust-std.html'
     Add-Payload "$Root\THIRD_PARTY_NOTICES.md" 'THIRD_PARTY_NOTICES.md'
     foreach ($doc in 'deno.md','v8.txt','typescript.txt','ffmpeg-build.txt','ffmpeg-gpl3.txt','ffmpeg-libraries.txt','nsis.txt','yt-dlp.txt','yt-dlp-components.txt','rust.txt','rust-apache.txt','rust-mit.txt') {
         Add-Payload "$Root\licenses\$doc" "licenses\$doc"
     }
-    foreach ($name in $Hashes.Keys) {
-        Add-Payload "$ToolDir\$name" "tools\$name"
-        Assert-Digest "$payload\tools\$name" $Hashes[$name]
+    $toolNames = @('deno.exe','ffmpeg.exe','ffprobe.exe','yt-dlp.exe')
+    if (!$Public) {
+        foreach ($name in $toolNames) {
+            Add-Payload "$ToolDir\$name" "tools\$name"
+            Assert-Digest "$payload\tools\$name" $Hashes[$name]
+        }
     }
     $null = Read-Binary "$payload\$product.exe"
     $env:NSISDIR = $Nsis
     $argsNsis = @('/V3','/NOCD','/NOCONFIG','/INPUTCHARSET','UTF8',"/DPRODUCT=$product","/DVERSION=$version",
                   "/DOUTPUT=$Output","/DPAYLOAD=$payload")
+    if ($Public) { $argsNsis += '/DPUBLIC_SETUP' }
     if ($SigningThumbprint) {
         $signTool = (Get-Command signtool.exe -CommandType Application).Source
         Set-Signature "$payload\$product.exe"
@@ -61,6 +70,15 @@ try {
     $lines += @('!macroend', '!macro ForEveryFile action')
     foreach ($name in $paths + @('Uninstall.exe')) {
         $lines += '  !insertmacro ${action} "' + $name + '"'
+    }
+    # Beide varianten beheren dezelfde vier vaste namen, ook na een wissel
+    # tussen installatie met of zonder gebundelde hulpmiddelen.
+    $lines += @('!macroend', '!macro ForRemoval action')
+    foreach ($name in $paths + @('Uninstall.exe')) {
+        if (!$name.StartsWith('tools\')) { $lines += '  !insertmacro ${action} "' + $name + '"' }
+    }
+    foreach ($name in $toolNames) {
+        $lines += '  !insertmacro ${action} "tools\' + $name + '"'
     }
     $lines += '!macroend'
     $lines | Set-Content -LiteralPath "$payload\files.nsh" -Encoding utf8BOM

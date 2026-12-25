@@ -17,7 +17,7 @@ fn current() -> Package {
     Package {
         manifest: include_bytes!("../../tests/update/SHA2-256SUMS").to_vec(),
         signature: include_bytes!("../../tests/update/SHA2-256SUMS.sig").to_vec(),
-        binary: fs::read(base()).expect("Haal eerst de vastgelegde tools op."),
+        binary: fs::read(base()).expect("Download the pinned tools first."),
     }
 }
 
@@ -119,7 +119,7 @@ fn interrupted_or_damaged_activation_keeps_verified_base() {
     assert!(!m.can_rollback());
     assert_eq!(m.state.blocked.as_deref(), Some(future));
     assert_eq!(m.engine(), base());
-    assert!(m.notice().contains("hersteld"));
+    assert_eq!(m.notice(), format!("Restored yt-dlp {CURRENT}."));
 }
 
 fn with_previous(dir: &Path) -> Manager {
@@ -127,7 +127,7 @@ fn with_previous(dir: &Path) -> Manager {
         manifest: include_bytes!("../../tests/update/2026.12.06/SHA2-256SUMS").to_vec(),
         signature: include_bytes!("../../tests/update/2026.12.06/SHA2-256SUMS.sig").to_vec(),
         binary: fs::read(project().join(".cache/updater/2026.12.06/yt-dlp.exe"))
-            .expect("Gebruik tests/update/test-updates.ps1 om de tweede versie op te halen."),
+            .expect("Use tests/update/test-updates.ps1 to download the second version."),
     };
     let mut m = Manager::open(dir, &base(), OLDER_SETUP);
     m.stage(PREVIOUS, previous).unwrap();
@@ -137,7 +137,7 @@ fn with_previous(dir: &Path) -> Manager {
 }
 
 #[test]
-#[ignore = "Extra ondertekende release nodig via tests/update/test-updates.ps1"]
+#[ignore = "Requires a second signed release from tests/update/test-updates.ps1"]
 fn two_releases() {
     let tmp = tempdir().unwrap();
     let mut m = with_previous(tmp.path());
@@ -170,7 +170,7 @@ fn two_releases() {
 }
 
 #[test]
-#[ignore = "Expliciete onlinecontrole via tests/update/test-updates.ps1 -Online"]
+#[ignore = "Explicit online check via tests/update/test-updates.ps1 -Online"]
 fn github_round_trip() {
     let tmp = tempdir().unwrap();
     let mut m = with_previous(tmp.path());
@@ -178,7 +178,7 @@ fn github_round_trip() {
     assert!(!m.due());
     assert_eq!(m.version(), PREVIOUS);
     m.activate().unwrap();
-    eprintln!("Officiële stabiele versie {} geactiveerd", m.version());
+    eprintln!("Activated official stable release {}", m.version());
     assert!(version_key(m.version()) > version_key(PREVIOUS));
     m.rollback().unwrap();
     assert_eq!(m.version(), PREVIOUS);

@@ -1,16 +1,35 @@
-# VideoHaler 1.0.0 voor Windows x64 – acceptatie
+# VideoHaler 1.1.0 voor Windows 11 x64
 
-**25 december 2026 · persoonlijke, ongetekende testbuild.** De installatie, het plakken van een lokale link, het opslaan en het afspelen van het bestand zijn op deze Windows-pc daadwerkelijk uitgevoerd.
+**Openbare testversie · 25 december 2026** · [Windows-setup](https://github.com/goranvdl/VideoHaler/releases/download/v1.1.0/VideoHaler-Setup-1.1.0-x64.exe) · [Bestanden en bronnen](https://github.com/goranvdl/VideoHaler/releases/tag/v1.1.0)
 
-| Artefact | Waarde |
-|---|---|
-| Offline setup | `VideoHaler-Setup-1.0.0-x64.exe` (concept, geen openbare download) |
-| Grootte | 153.160.840 bytes |
-| SHA-256 | `8b2c08828b57d6018345d19169a9fb3cf7183ea049c488c3214d8de1840a2b5d` |
-| Authenticode | Niet ondertekend. Geen geautoriseerde ondertekeningsidentiteit gebruikt. |
-| Bewijs | [Bouw- en installatielog](BUILD.md) · [versies en DLL-importen](versions.json) · [testinstructies](../docs/TESTEN.md) |
+De openbare versie installeert VideoHaler per gebruiker. De app kan de vier hulpmiddelen bij de eerste start rechtstreeks van de oorspronkelijke aanbieders ophalen of de officiële bestanden uit een lokale map gebruiken. Het installatiebestand bevat deze programma’s niet.
 
-## Omgeving en afbakening
+| Controle | Uitkomst |
+| --- | --- |
+| Setup | `VideoHaler-Setup-1.1.0-x64.exe` · 6.225.393 bytes · niet digitaal ondertekend |
+| SHA-256 | `85263d3ae3b306563661fac44274fce537f3ba061c7750335b137e11ea5d4340` |
+| Versies en licenties | [Versies en hashes](versions.json) · [Kennisgevingen](../THIRD_PARTY_NOTICES.md) · [GPLv3](../LICENSE) |
+| Herhalen | [Automatisch logboek](BUILD.md) · [Testprotocol](../docs/TESTEN.md) · [Bronpakketten](../docs/RELEASE.md#bronarchief-en-voorwaarden-voor-verspreiding) |
+
+## Uitgevoerde proeven
+
+- **Bouwen** — Rust 1.101.0, Windows x64, MSVC en NSIS 3.13. Rustfmt, Clippy met waarschuwingen als fouten, releasebouw en installatieproeven geslaagd. De openbare build controleert ook op persoonlijke profielpaden in de app.
+- **Testresultaten** — De reguliere suite heeft 41 geslaagde tests. De vier apart gestarte tests zijn de online installatie, twee updateproeven en de mediaproef in de geïnstalleerde map. Alle vier zijn geslaagd.
+- **Eerste start** — De interfaceproef controleerde beide keuzeknoppen bij 480 × 360 en 780 × 540. De productiecode downloadde in een afzonderlijke netwerkproef de vijf originele bestanden van GitHub, verifieerde ze en plaatste de vier programma’s. De lokale proef controleerde ook herstel, annulering en weigering van een foutief bestand.
+- **Taalkeuze** — In de tijdelijke installatie startte een ouder profiel zonder taalkeuze in het [Engels](screenshots/20-start-en.jpg). Na de keuze voor [Nederlands](screenshots/21-start-nl.jpg) bleven de voorkeuren bewaard. Vóór toestemming stond er geen enkel bestand in de map met hulpmiddelen. Na plaatsing van de vier lokale, gecontroleerde testbestanden opende het hoofdscherm bij de herstart in het Nederlands. Via [Weergave](screenshots/23-language.jpg) verscheen het [Engelse hoofdscherm](screenshots/22-main-en.jpg) meteen. De test controleerde de opgeslagen taalcode na beide keren afsluiten. De voorkeur voor drie gelijktijdige taken bleef behouden. De tijdelijke installatie is stil verwijderd.
+- **Installatie** — De geïsoleerde proef controleerde een lege map voor de externe hulpmiddelen, GPL-tekst en licentiebestanden, herinstallatie, bezetmelding, geblokkeerde wissel en herstel. De eerdere proefverpakking gebruikte dezelfde app onder een ouder versienummer. Instellingen, testvideo en onbekende bestanden bleven bij verwijdering behouden.
+- **Video en audio** — De integratieproef in de tijdelijke Windows-installatie gebruikte de werkelijke code voor de lokale map met officiële downloads. De geïnstalleerde hulpmiddelen verwerkten losse HEVC- en AAC-sporen tot 3840 × 2160 MP4 en een afzonderlijk M4A-bestand. De test controleerde de sporen met FFprobe en decodeerde beide bestanden volledig met FFmpeg.
+- **Engine-updates** — De proef met de officiële uitvoerbare bestanden van 2026.12.06 en 2026.12.12 en de aanvullende online controle tegen GitHub zijn geslaagd. Na activering werkte herstel van de vorige versie.
+
+## Afbakening
+
+De Windows-proeven liepen op de bouwmachine met tijdelijke mappen en een geïsoleerde registersleutel. De taal van de zichtbare NSIS-wizard is niet afzonderlijk getest. Er is geen schone offline-VM of fysieke monitorwissel getest. De mediaproeven voor deze versie gebruikten synthetische testbeelden en een testtoon via een lokale server. De online proeven van 1.1.0 betroffen de hulpmiddelen en de updater. Er is geen liveproef met YouTube, Vimeo of TikTok uitgevoerd.
+
+## Eerdere acceptatieproeven van de lokaal gebundelde versie 1.0.0
+
+De onderstaande matrix en de genummerde beelden 01–19 horen bij de eerdere, persoonlijke offlineversie. Zij documenteren onder andere de bediening, VLC-weergave en een toegestane Wikimedia-proef. De [historische bouwgegevens](https://github.com/goranvdl/VideoHaler/tree/48a7bb2066ed9b3fe86ab19817a89728c4988367/dist) blijven beschikbaar op de bijbehorende commit.
+
+### Omgeving en afbakening
 
 - **Windows** betreft de werkelijke Windows 11 x64-bouwmachine, build 26300, PowerShell 7.6.9. De geïnstalleerde GUI liep met alleen System32 in PATH en tijdelijke lokale appgegevens, downloadmap, programma- en snelkoppelingsmappen. De proef gebruikte de aparte HKCU-sleutel van de installer. De persoonlijke Downloads-map is niet voor tests gebruikt.
 - **Programma** gebruikt Rust 1.101.0, x86_64-pc-windows-msvc, eframe/egui 0.33.3, NSIS 3.13 Unicode, yt-dlp 2026.12.12, Deno 2.9.10, yt-dlp-ejs 0.9.0, FFmpeg en FFprobe 9.1 essentials. De testserver draait alleen tijdens de proeven en luistert uitsluitend op loopback.
@@ -18,7 +37,7 @@
 - **Venster** betreft bediening van de uit de setup geïnstalleerde app met Windows-invoer en schermafbeeldingen. Verschillende proeven volgden elkaar op met proefbuilds van dezelfde productversie. Na visuele controle zijn de titeluitlijning, het vinkje en de hoogte van Instellingen na meerdere links verbeterd. De laatste wijziging heeft een eigen regressietest voor zowel zichtbaarheid als onderlinge positie van bedieningselementen. Ook de kleinste afmeting van het geoptimaliseerde programma is in Windows beproefd.
 - **Niet aangetoond** zijn de schone offline VM, schermen met fysiek veranderde DPI en een toegestane YouTube-, Vimeo- of TikTok-proef. De testomgeving had netwerktoegang. Alleen de releaseopdracht met de offline optie draaien bewijst geen netwerkisolatie van de pc.
 
-## Acceptatiematrix
+### Acceptatiematrix
 
 Waar een eis meerdere zelfstandige proeven bevat, staan de niet uitgevoerde delen op een eigen regel.
 
@@ -41,14 +60,14 @@ Waar een eis meerdere zelfstandige proeven bevat, staan de niet uitgevoerde dele
 | A15 | Offline testdata, aparte testsleutel, twee officiële uitvoerbare bestanden en GitHub | Alleen geldige update activeren, herstel na beschadiging | De productiecode activeerde 2026.12.12 na 2026.12.06 en herstelde 2026.12.06. Een verkeerd ondertekende lijst, gewijzigde bytes, verwisseld pakket en onderbroken wissel zijn beproefd. Beschadiging activeerde herstel. De oudere basis voor de versievergelijking is gesimuleerd. | Geslaagd |
 | A16 | Tijdelijk profiel, parser en diagnoseproeven | Uit betekent geen automatische controle, veilig herstel zonder tokens | Onderhoud toonde geen eerdere controle bij uitgeschakelde updates. Er stond geen actieve updateadministratie in het verse profiel. Pas na **Nu controleren** verscheen de melding dat geen nieuwere engine beschikbaar was. Beschadigde JSON herstelde met een melding. Testtokens stonden niet in instellingen of foutmeldingen. Geen pakketopname van het netwerk gemaakt. | Geslaagd |
 | A17 | NSIS in tijdelijke Windows-testmap en eigen HKCU-sleutel | Stille installatie, upgrade en reparatie met behoud van gegevens | Proefpakket 0.9.9 met dezelfde app, vervolgens 1.0.0. Bezet gaf 32, bestandsvergrendeling 5 met herstel. Ontbrekende FFprobe kwam terug. Eén Start-snelkoppeling en één registratie na herinstallatie. | Geslaagd |
-| A18 | Stille verwijdering, wachten op volledige procesboom | Alleen bekende bestanden weg | Programmabestanden, testregistratie en Start-snelkoppeling weg. De SHA-256 van voorkeuren, eigen video en onbekend tekstbestand bleef identiek. Zie BUILD.md. | Geslaagd |
+| A18 | Stille verwijdering, wachten op volledige procesboom | Alleen bekende bestanden weg | Programmabestanden, testregistratie en Start-snelkoppeling weg. De SHA-256 van voorkeuren, eigen video en onbekend tekstbestand bleef identiek. Zie de historische bouwgegevens. | Geslaagd |
 | A18 | Interactieve verwijderwizard | Verwijderen met behoud van voorkeuren en media | De wizard toonde de gemarkeerde proefmap. **Ook mijn voorkeuren wissen** stond uit en is uit gelaten. De registratie en snelkoppeling verdwenen. Alle zes gecontroleerde bestanden bleven identiek. | Geslaagd |
 | A19 | Echt venster en geautomatiseerde egui-rendering | Thema's, toetsenbord, klein venster, honderd taken | Licht en donker, toetsenbordfocus, Ctrl+V en Enter in Windows gecontroleerd. Honderd rijen met uiteenlopende statussen zijn getekend bij 480 × 360 en 780 × 540 op 100%, 150% en 200%. Geen consolevenster waargenomen tijdens downloads. | Geslaagd |
 | A19 | Fysieke monitorwissel en gewijzigde Windows-schaal | Leesbaarheid bij echte monitorwissel | De DPI-simulatie vervangt geen fysieke monitorproef. | Niet uitgevoerd |
 | A20 | Wikimedia Commons via de geïnstalleerde app, yt-dlp 2026.12.12 | Externe individuele bron herkennen en ophalen | De extractor Wikimedia leverde 960 × 540 VP9, 39.426 bytes, MP4 zonder audio. FFprobe en volledige decodering geslaagd. Het venster meldde dat de bron geen geluid heeft. | Geslaagd |
 | A20 | YouTube, Vimeo en TikTok | Toegestane externe video per bron | Er was geen expliciet toegestane testlink voor deze diensten beschikbaar. Hun extractors zijn aanwezig. Dit bewijst geen geslaagde download. | Niet uitgevoerd |
 
-## Bewijs en herkomst
+### Bewijs en herkomst
 
 Drie schermafbeeldingen met een lokaal Windows-profielpad blijven buiten de repository en het bronarchief. De nummering van de andere afbeeldingen is behouden.
 
@@ -58,7 +77,7 @@ Extra schermproef met de geoptimaliseerde executable op de bouwmachine, zonder i
 
 De drie bestanden in **proef** bevatten zelf gegenereerde testpatronen en een synthetische testtoon. De externe platformproef gebruikte [Bounce-ball.webm van Thecd3m](https://commons.wikimedia.org/wiki/File:Bounce-ball.webm), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), volgens de [hergebruikinformatie van Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia). Het videobitspoor is in een MP4-container geplaatst. Dit externe bestand is geen onderdeel van de distributie.
 
-## Eindcontrole met het geleverde installatiebestand
+### Eindcontrole met het geleverde installatiebestand
 
 De laatste installatie uit **dist** heeft de lokale H.264-clip, de 4K-DASH-video, de Wikimedia-video en de afzonderlijke M4A geproduceerd. Alle vier zijn volledig gedecodeerd met de meegeleverde hulpmiddelen. Na de dialoog met meerdere links zijn de bedieningselementen van Instellingen in het echte venster gecontroleerd. De knoppen en tabbladen bleven gescheiden en leesbaar. [Onderhoud vóór controle](screenshots/14-onderhoud.jpg) · [Na expliciete controle](screenshots/15-controle.jpg) · [Audio-export](screenshots/16-audio.jpg)
 
@@ -72,7 +91,3 @@ Bij de zichtbare verwijderwizard zijn de [standaardkeuzes](screenshots/18-behoud
 | test.mp4 | `7198257d0132a7aad383c3a0b22bbd49273a7fc66706ef1d8ced206854fb12c6` |
 | test.m4a | `3aa4c4c17d77d749f2ba78737cd1175d5300e8bfbbe9400c78485fe980f640c6` |
 | Bounce-ball.mp4 | `8c17dd95c2d5a9a91e008137860e2191fc76050a22d345c5bb357ace9905bb1d` |
-
-## Resterende vrijgavecontroles
-
-Deze testbuild is bedoeld voor persoonlijk gebruik. De broncode staat openbaar op GitHub. De installer en de bronarchieven staan in een ongepubliceerd concept. De [licentienotities](../THIRD_PARTY_NOTICES.md) beschrijven welke onderdelen zijn meegeleverd. Voor verspreiding moeten onder andere de volledige bijbehorende bronnen van indirecte afhankelijkheden, de exacte bouwrecepten, de PyInstaller-bootloader en de runtime- en codecvoorwaarden nog worden gecontroleerd. Zie [releasebeheer](../docs/RELEASE.md).

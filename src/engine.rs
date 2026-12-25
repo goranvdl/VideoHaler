@@ -4,7 +4,7 @@ mod adapter;
 mod media;
 mod selection;
 
-use crate::{process, storage};
+use crate::{i18n::tr, process, storage};
 use serde::{Deserialize, Serialize};
 use std::{
     fmt,
@@ -85,17 +85,36 @@ impl Job<'_> {
 
     fn check(&self) -> Result<(), String> {
         if self.stop.load(Ordering::Acquire) {
-            return Err("Geannuleerd.".into());
+            return Err(tr("Cancelled.", "Geannuleerd.").into());
         }
         Ok(())
     }
 }
 
-const NO_AUDIO: &str = "Deze bron heeft geen geluid.";
-const LOST_AUDIO: &str = "De verwachte audiotrack ontbreekt. Probeer een ander formaat.";
-const BAD_MEDIA: &str =
-    "Geen geldig mediabestand ontvangen. Controleer de link en probeer opnieuw.";
-const INCOMPATIBLE: &str = "Het mediabestand heeft een ongeschikt formaat. Kies een andere bron.";
+fn no_audio() -> &'static str {
+    tr("This source has no audio.", "Deze bron heeft geen geluid.")
+}
+
+fn lost_audio() -> &'static str {
+    tr(
+        "The expected audio track is missing. Try another format.",
+        "De verwachte audiotrack ontbreekt. Probeer een ander formaat.",
+    )
+}
+
+fn bad_media() -> &'static str {
+    tr(
+        "No valid media file received. Check the link and try again.",
+        "Geen geldig mediabestand ontvangen. Controleer de link en probeer opnieuw.",
+    )
+}
+
+fn incompatible() -> &'static str {
+    tr(
+        "This media format is unsupported. Choose another source.",
+        "Het mediabestand heeft een ongeschikt formaat. Kies een andere bron.",
+    )
+}
 
 #[allow(clippy::too_many_arguments)]
 pub fn run(
@@ -118,12 +137,16 @@ pub fn run(
     };
     job.check()?;
     if !tools.ytdlp.is_absolute() || !tools.dir.is_absolute() || !work.is_absolute() {
-        return Err("De paden naar de hulpmiddelen of werkmap zijn ongeldig.".into());
+        return Err(tr(
+            "The path to the tools or the working folder is invalid.",
+            "De paden naar de hulpmiddelen of werkmap zijn ongeldig.",
+        )
+        .into());
     }
     let mut plan = match choice {
         Some(choice) => *choice.plan,
         None => {
-            job.stage("Informatie ophalen");
+            job.stage(tr("Fetching information", "Informatie ophalen"));
             let info = job.inspect()?;
             let details = selection::details(&info, url);
             if let Event::Info {

@@ -2,6 +2,7 @@
 [CmdletBinding()]
 param(
     [switch]$Offline,
+    [switch]$Public,
     [ValidatePattern('^[0-9a-fA-F]{40}$')][string]$SigningThumbprint,
     [ValidatePattern('^https://[a-zA-Z0-9./_-]+$')][string]$TimestampServer='https://timestamp.digicert.com'
 )
@@ -60,18 +61,37 @@ try {
     Invoke-CargoStep @('clippy','--workspace','--all-targets','--locked','--','-D','warnings')
     Invoke-CargoStep @('test','--workspace','--locked')
     if (!$script:Summary.Count) { throw 'Geen testuitvoer geregistreerd.' }
-    Invoke-CargoStep @('build','--release','--locked','--target',$Pinned.target)
+    $previousFlags = $env:CARGO_ENCODED_RUSTFLAGS
+    try {
+        if ($Public) { . "$PSScriptRoot\public-flags.ps1" }
+        Invoke-CargoStep @('build','--release','--locked','--target',$Pinned.target)
+    } finally { $env:CARGO_ENCODED_RUSTFLAGS = $previousFlags }
     $meta = cargo metadata --format-version 1 --no-deps --locked | ConvertFrom-Json
     if ($LASTEXITCODE) { throw 'Cargo gaf geen uitvoermap.' }
     $app = "$($meta.target_directory)\$($Pinned.target)\release\$product.exe"
+    if ($Public) {
+        $bytes = [IO.File]::ReadAllBytes($app)
+        foreach ($enc in [Text.Encoding]::ASCII,[Text.Encoding]::Unicode) {
+            if ($enc.GetString($bytes).Replace('/','\').Contains($env:USERPROFILE,[StringComparison]::OrdinalIgnoreCase)) {
+                throw 'Er staat nog een lokaal gebruikerspad in het programma.'
+            }
+        }
+    }
     if ((Get-Item -LiteralPath $app).VersionInfo.ProductVersion -ne $version) { throw 'Verkeerde productversie in de app.' }
     & "$PSScriptRoot\notices.ps1"
-    $options = @{Application=$app;Output="$stage\$filename"}
+    $options = @{Application=$app;Output="$stage\$filename";Public=$Public}
     if ($SigningThumbprint) { $options.SigningThumbprint=$SigningThumbprint; $options.TimestampServer=$TimestampServer }
     & "$PSScriptRoot\package.ps1" @options
-    & "$PSScriptRoot\test-install.ps1" -Setup "$stage\$filename" -Application $app
+    & "$PSScriptRoot\test-install.ps1" -Setup "$stage\$filename" -Application $app -Public:$Public
     $components = [ordered]@{}
-    foreach ($name in $Hashes.Keys) { $components[$name] = Read-Binary "$ToolDir\$name" }
+    if ($Public) {
+        $buildClass = 'public-preview'
+        $packageNote = 'Publieke preview zonder meegeleverde hulpmiddelen. De app haalt de vier gecontroleerde hulpmiddelen bij het eerste gebruik op of gebruikt bestaande, gecontroleerde bestanden in tools.'
+    } else {
+        $buildClass = 'internal-test'
+        $packageNote = 'Lokale offlineversie met de vier gecontroleerde hulpmiddelen in de setup.'
+        foreach ($name in $Hashes.Keys) { $components[$name] = Read-Binary "$ToolDir\$name" }
+    }
     $components["$product.exe"] = Get-Content -LiteralPath "$Cache\installed-app.json" -Raw | ConvertFrom-Json
     $components[$filename] = Read-Binary "$stage\$filename" I386
     $end = [DateTime]::UtcNow
@@ -79,7 +99,9 @@ try {
         product = $product
         version = $version
         builtUtc = $end.ToString('o')
-        buildClass = 'internal-test'
+        buildClass = $buildClass
+        bundledTools = !$Public
+        verifiedToolHashes = $Hashes
         signed = [bool]$SigningThumbprint
         cargoLockSha256 = (Get-FileHash -LiteralPath "$Root\Cargo.lock").Hash.ToLowerInvariant()
         rustc = $compiler
@@ -90,6 +112,7 @@ try {
     } | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath "$stage\versions.json"
 
     $lines = @("# $product $version · automatische bouwcontrole",'',
+        $packageNote,'',
         "Gestart $($start.ToString('u')), afgerond $($end.ToString('u')).",
         "$([Environment]::OSVersion.VersionString), x64, PowerShell $($PSVersionTable.PSVersion), Rust $($Pinned.rust).",'',
         'Toolverificatie, rustfmt, Clippy, tests, releasebuild en NSIS zijn geslaagd.',
@@ -102,7 +125,7 @@ try {
         "$((Get-FileHash -LiteralPath "$stage\$name").Hash.ToLowerInvariant())  $name"
     }
     $sourceZip = "$product-Bronnen-derden-$version.zip"
-    if (Test-Path -LiteralPath "$dist\$sourceZip" -PathType Leaf) {
+    if (!$Public -and (Test-Path -LiteralPath "$dist\$sourceZip" -PathType Leaf)) {
         $records += "$((Get-FileHash -LiteralPath "$dist\$sourceZip").Hash.ToLowerInvariant())  $sourceZip"
     }
     $records | Set-Content -LiteralPath "$stage\SHA256SUMS.txt" -Encoding ascii

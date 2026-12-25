@@ -1,4 +1,5 @@
 //! De sleutel komt uit de geïnstalleerde applicatie. Een update kan geen sleutel kiezen.
+use super::labels::{BAD_EXE, BAD_KEY, BAD_LIST, BAD_SIG, REPAIR, WRONG_PLATFORM};
 use pgp::{
     composed::{Deserializable, DetachedSignature, SignedPublicKey},
     crypto::hash::HashAlgorithm,
@@ -10,11 +11,6 @@ use std::{fs, io::Read, path::Path};
 
 const KEY: &str = include_str!("../../assets/keys/yt-dlp.asc");
 const PIN: &str = "AC0CBBE6848D6A873464AF4E57CF65933B5A7581";
-const BAD_KEY: &str = "De vaste ondertekeningssleutel van yt-dlp is ongeldig.";
-const BAD_SIG: &str = "De OpenPGP-handtekening van de update is ongeldig.";
-const BAD_LIST: &str = "In de ondertekende lijst ontbreekt een unieke SHA-256 voor yt-dlp.exe.";
-const BAD_EXE: &str = "De controlesom van yt-dlp.exe klopt niet.";
-const REPAIR: &str = "yt-dlp ontbreekt of is beschadigd. Voer de installatie opnieuw uit.";
 pub(super) const MAX_EXE: u64 = 64 * 1024 * 1024;
 pub(super) const MAX_MANIFEST: u64 = 128 * 1024;
 pub(super) const MAX_SIG: u64 = 16 * 1024;
@@ -109,7 +105,7 @@ pub(super) fn check_binary(bytes: &[u8], expected: &str) -> Result<(), String> {
     let data = bytes.get(60..64).ok_or(BAD_EXE)?;
     let offset = u32::from_le_bytes(data.try_into().map_err(|_| BAD_EXE)?) as usize;
     if !bytes.starts_with(b"MZ") || bytes.get(offset..offset + 6) != Some(b"PE\0\0\x64\x86") {
-        return Err("De ondertekende download is geen Windows x64-programma.".into());
+        return Err(WRONG_PLATFORM.into());
     }
     Ok(())
 }

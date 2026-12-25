@@ -2,7 +2,7 @@
 
 [Overzicht](../README.md) · [Testprotocol](TESTEN.md) · [Bouwen en uitgeven](RELEASE.md)
 
-VideoHaler is een Windows-app in Rust. Het venster en de wachtrij draaien in hetzelfde programma. Voor het ophalen, samenvoegen en controleren van media start de app aparte processen. De NSIS-installer zet deze hulpmiddelen naast het programma in `tools\`.
+VideoHaler is een Windows-app in Rust. Het venster en de wachtrij draaien in hetzelfde programma. Voor het ophalen, samenvoegen en controleren van media start de app aparte processen. Bij de openbare versie controleert [provision.rs](../src/provision.rs) de programma’s en plaatst ze na toestemming in `tools\` naast het programma. [first_run.rs](../src/first_run.rs) verzorgt de keuze tussen GitHub en een lokale map. De lokale bundel kan ze ook vooraf meeleveren.
 
 ## Van een lege map naar een werkende build
 
@@ -14,7 +14,7 @@ Set-Location VideoHaler
 $pin = Get-Content .\installer\toolchain.json -Raw | ConvertFrom-Json
 $env:RUSTUP_TOOLCHAIN = "$($pin.rust)-$($pin.target)"
 rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --component rustfmt --component clippy
-.\scripts\build-release.ps1
+.\scripts\build-release.ps1 -Public
 ```
 
 De eerste bouw heeft internet nodig. Het script vult de downloadcache in `.cache\`, controleert de hulpmiddelen en maakt de setup in `dist\`. De geautomatiseerde installatieproef gebruikt een tijdelijke locatie. Sluit een actieve VideoHaler-instantie vóór je de proef start. Zie [releasebeheer](RELEASE.md) voor een offline herhaling.
@@ -22,10 +22,10 @@ De eerste bouw heeft internet nodig. Het script vult de downloadcache in `.cache
 **Het venster uitproberen zonder vaste installatie** kan met de volgende opdracht. Hiervoor is op de ontwikkelmachine ook Python 3 nodig als `python.exe`. De gewone gebruiker heeft geen losse Python-installatie nodig.
 
 ```powershell
-.\scripts\gui-test.ps1 -Setup .\dist\VideoHaler-Setup-1.0.0-x64.exe
+.\scripts\gui-test.ps1 -Setup .\dist\VideoHaler-Setup-1.1.0-x64.exe
 ```
 
-Kopieer de lokale testlink die het script afdrukt en plak die in de app. Wacht tot **Voltooid** verschijnt en open het bestand. Sluit daarna het venster. Het script controleert de testmedia, verwijdert de tijdelijke installatie en bewaart de proefbestanden. Zie [de vensterproef](TESTEN.md#proef-via-het-echte-venster) voor een test met 4K en losse audio.
+Kies in het eerste Engelse scherm **Nederlands** en daarna **Alle hulpmiddelen installeren** of **Lokale map kiezen…**. De map `.cache` uit een geslaagde build bevat de originele downloads voor de offlinekeuze. Kopieer de lokale testlink die het script afdrukt en plak die in de app. Wacht tot **Voltooid** verschijnt en open het bestand. Sluit daarna het venster. Het script controleert de testmedia, verwijdert de tijdelijke installatie en bewaart de proefbestanden. Zie [de vensterproef](TESTEN.md#proef-via-het-echte-venster) voor een test met 4K en losse audio.
 
 ## Snel testen tijdens ontwikkeling
 
@@ -37,6 +37,8 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --locked -- -D warnings
 cargo test --workspace --locked
 ```
+
+[i18n.rs](../src/i18n.rs) bepaalt de actieve taal voor het venster en de werkers. Gebruik `tr("English", "Nederlands")` voor vaste teksten. De optionele sleutel `language` in settings.json gebruikt `en` of `nl`. Een ontbrekende of onbekende taal geeft Engels. De verwijderwizard leest deze sleutel uit de eerste regels van het opgeslagen bestand. Test bij wijzigingen aan de instellingen ook de taal van deze wizard.
 
 De tests zoeken de hulpmiddelen in de projectmap. De app zoekt `tools\` naast `VideoHaler.exe`. Daarom kan een losse `cargo run` wel een venster opleveren maar bij de eerste download hulpmiddelen missen. Gebruik voor een volledige bedieningstest de geïnstalleerde proefversie.
 
@@ -58,6 +60,6 @@ De tests zoeken de hulpmiddelen in de projectmap. De app zoekt `tools\` naast `V
 - **Invoer of venster** — Voer `cargo test --locked --bin VideoHaler` uit en bekijk de wijziging in de vensterproef. Controleer ook een klein venster en beide thema's.
 - **Mediaverwerking** — Gebruik `cargo test --locked --test engine`. De lokale server levert zelfgemaakte testpatronen, audiotonen en afzonderlijke beeld- en geluidssporen.
 - **Procesbeheer** — Gebruik `cargo test --locked --test process` voor annuleren, time-outs en foutieve uitvoer.
-- **Installatie** — Herhaal de volledige bouw en controleer `dist/BUILD.md`. Het [acceptatieverslag](../dist/TESTVERSLAG.md) geldt voor de beschreven proef van 1.0.0. Een nieuwe build werkt dat verslag niet automatisch bij.
+- **Installatie** — Herhaal de volledige bouw en controleer `dist/BUILD.md`. Het [acceptatieverslag](../dist/TESTVERSLAG.md) onderscheidt de proeven van 1.1.0 en de oorspronkelijke offlinebundel. Een nieuwe build werkt dat verslag niet automatisch bij.
 
 De bouw schrijft ook versies, controlesommen en een licentie-inventaris. Controleer met `git status --short` en `git diff` welke bestanden bij je wijziging horen. Laat persoonlijke instellingen, aanmeldgegevens, tijdelijke bestanden en lokale downloads buiten commits.

@@ -29,7 +29,7 @@ FILETYPE 1
 BEGIN
  BLOCK "StringFileInfo"
  BEGIN
-  BLOCK "041304b0"
+  BLOCK "040904b0"
   BEGIN
    VALUE "ProductName", "{name}\0"
    VALUE "FileDescription", "{name}\0"
@@ -40,7 +40,7 @@ BEGIN
  END
  BLOCK "VarFileInfo"
  BEGIN
-  VALUE "Translation", 0x413, 1200
+  VALUE "Translation", 0x409, 1200
  END
 END
 "#,

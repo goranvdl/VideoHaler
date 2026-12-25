@@ -1,28 +1,41 @@
 //! Valideer met url, maar geef de oorspronkelijke link ongewijzigd aan yt-dlp.
+use crate::i18n::tr;
 use std::collections::HashSet;
 use url::Url;
-pub const INVALID: &str =
-    "Vul één volledige http- of https-link per regel in, zonder spaties of inloggegevens.";
-pub const DUPLICATE: &str = "Deze video staat al in de wachtrij.";
+
+pub fn invalid() -> &'static str {
+    tr(
+        "Enter one full HTTP or HTTPS link per line, without spaces or login details.",
+        "Vul één volledige http- of https-link per regel in, zonder spaties of inloggegevens.",
+    )
+}
+
+pub fn duplicate() -> &'static str {
+    tr(
+        "This video is already in the queue.",
+        "Deze video staat al in de wachtrij.",
+    )
+}
+
 pub fn parse(input: &str) -> Result<&str, &'static str> {
     let s = input.trim();
     if s.len() > 8192
         || s.chars()
             .any(|c| c.is_control() || c.is_whitespace() || c == '\\')
     {
-        return Err(INVALID);
+        return Err(invalid());
     }
-    let (scheme, rest) = s.split_once("://").ok_or(INVALID)?;
-    let host = rest.split(['/', '?', '#']).next().ok_or(INVALID)?;
+    let (scheme, rest) = s.split_once("://").ok_or_else(invalid)?;
+    let host = rest.split(['/', '?', '#']).next().ok_or_else(invalid)?;
     if !matches!(scheme.to_ascii_lowercase().as_str(), "https" | "http")
         || host.is_empty()
         || host.contains('@')
     {
-        return Err(INVALID);
+        return Err(invalid());
     }
-    let url = Url::parse(s).map_err(|_| INVALID)?;
+    let url = Url::parse(s).map_err(|_| invalid())?;
     if url.host_str().is_none() || !url.username().is_empty() || url.password().is_some() {
-        return Err(INVALID);
+        return Err(invalid());
     }
     Ok(s)
 }

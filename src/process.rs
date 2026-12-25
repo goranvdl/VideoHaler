@@ -1,4 +1,5 @@
 //! Een stil hulpproces met een eigen, gesloten Windows-procesboom.
+use crate::i18n::{Language, language, tr};
 use std::{
     io::Read,
     os::windows::{io::AsRawHandle, process::CommandExt},
@@ -34,13 +35,18 @@ impl Drop for Handle {
         }
     }
 }
-const JOB_ERROR: &str = "Windows kon het hulpprogramma niet veilig isoleren. Probeer opnieuw.";
+fn job_error() -> &'static str {
+    tr(
+        "Windows could not isolate the tool safely. Try again.",
+        "Windows kon het hulpprogramma niet veilig isoleren. Probeer opnieuw.",
+    )
+}
 impl Handle {
     fn job() -> Result<Self, String> {
         unsafe {
             let job = CreateJobObjectW(null_mut(), std::ptr::null());
             if job.is_null() {
-                return Err(JOB_ERROR.into());
+                return Err(job_error().into());
             }
             let job = Handle(job);
             let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
@@ -52,7 +58,7 @@ impl Handle {
                 size_of_val(&limits) as u32,
             ) == 0
             {
-                return Err(JOB_ERROR.into());
+                return Err(job_error().into());
             }
             Ok(job)
         }
@@ -160,7 +166,7 @@ pub fn run(
     line: &mut dyn FnMut(&str),
 ) -> Result<Output, String> {
     if stop.load(Ordering::Acquire) {
-        return Err("Geannuleerd".into());
+        return Err(tr("Cancelled", "Geannuleerd").into());
     }
     if !exe.is_absolute()
         || !cwd.is_absolute()
@@ -169,12 +175,16 @@ pub fn run(
             .extension()
             .is_none_or(|x| !x.eq_ignore_ascii_case("exe"))
     {
-        return Err("Hulpprogramma ontbreekt. Installeer VideoHaler opnieuw.".into());
+        return Err(tr(
+            "A tool is missing. Reinstall VideoHaler.",
+            "Hulpprogramma ontbreekt. Installeer VideoHaler opnieuw.",
+        )
+        .into());
     }
     let job = Handle::job()?;
     let system = std::env::var_os("SystemRoot")
         .map(std::path::PathBuf::from)
-        .ok_or(JOB_ERROR)?;
+        .ok_or_else(job_error)?;
     let mut cmd = Command::new(exe);
     cmd.env_clear();
     for var in [
@@ -212,15 +222,20 @@ pub fn run(
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| {
-            format!(
-                "Hulpprogramma start niet (Windows {}). Voer de installatie opnieuw uit.",
-                e.raw_os_error().unwrap_or(0)
-            )
+            let code = e.raw_os_error().unwrap_or(0);
+            match language() {
+                Language::English => format!(
+                    "The tool could not start (Windows {code}). Choose Settings → Maintenance → Repair tools…"
+                ),
+                Language::Dutch => format!(
+                    "Hulpprogramma start niet (Windows {code}). Kies Instellingen → Onderhoud → Hulpmiddelen herstellen…"
+                ),
+            }
         })?;
     if !job.attach(&child) {
         let _ = child.kill();
         let _ = child.wait();
-        return Err(JOB_ERROR.into());
+        return Err(job_error().into());
     }
     let (tx, rx) = mpsc::sync_channel(128);
     let start = Instant::now();
@@ -235,7 +250,7 @@ pub fn run(
                 line(&msg)
             }
             if stop.load(Ordering::Acquire) {
-                break Err("Geannuleerd".to_owned());
+                break Err(tr("Cancelled", "Geannuleerd").to_owned());
             }
             let elapsed = start.elapsed();
             let timeout_passed = match timeout {
@@ -246,21 +261,22 @@ pub fn run(
                 }
             };
             if timeout_passed {
-                break Err(
-                    "Time-out. Het hulpprogramma reageerde te lang niet. Probeer opnieuw."
-                        .to_owned(),
-                );
+                break Err(tr(
+                    "Timeout. The tool took too long to respond. Try again.",
+                    "Time-out. Het hulpprogramma reageerde te lang niet. Probeer opnieuw.",
+                )
+                .to_owned());
             }
             match child.try_wait() {
                 Ok(Some(status)) => break Ok(status.success()),
                 Ok(None) => thread::sleep(Duration::from_millis(25)),
-                Err(_) => break Err(JOB_ERROR.to_owned()),
+                Err(_) => break Err(job_error().to_owned()),
             }
         };
         job.finish();
         let _ = child.wait();
-        let output = stdout.join().map_err(|_| JOB_ERROR)?;
-        let errors = stderr.join().map_err(|_| JOB_ERROR)?;
+        let output = stdout.join().map_err(|_| job_error())?;
+        let errors = stderr.join().map_err(|_| job_error())?;
         for msg in rx.try_iter() {
             line(&msg)
         }

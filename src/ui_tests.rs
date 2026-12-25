@@ -1,6 +1,45 @@
 //! Dezelfde UI-code zonder besturingssysteemvenster of actieve downloadwerkers.
 use super::*;
 
+// The application language is shared across UI and worker threads.
+static LANGUAGE_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[test]
+fn first_launch_shows_both_choices_and_waits_for_permission() {
+    let _guard = LANGUAGE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let ctx = Context::default();
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = app(&ctx, dir.path());
+    let mut setup = first_run::Setup::default();
+
+    for (w, h) in [(480., 360.), (780., 540.)] {
+        let mut visible = 0;
+        for _ in 0..3 {
+            let frame = ctx.run(
+                RawInput {
+                    screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(w, h))),
+                    ..Default::default()
+                },
+                |ctx| {
+                    assert!(!setup.show(ctx, dir.path(), &a.logo, &mut a.prefs));
+                },
+            );
+            visible = frame
+                .shapes
+                .iter()
+                .filter(|s| {
+                    matches!(&s.shape, Shape::Text(t)
+                if matches!(t.galley.text(),"Install all tools"|"Choose local folder…") &&
+                    s.clip_rect.contains(t.pos+t.galley.size()/2.0))
+                })
+                .count();
+        }
+        assert_eq!(visible, 2);
+    }
+    assert!(!dir.path().join("tools").exists());
+    assert!(!a.prefs.auto_update);
+}
+
 fn app(ctx: &Context, dir: &std::path::Path) -> App {
     let (tx, rx) = mpsc::channel();
     let (save, _) = mpsc::channel();
@@ -10,6 +49,7 @@ fn app(ctx: &Context, dir: &std::path::Path) -> App {
     };
     prefs.output.folder = dir.to_owned();
     App {
+        setup: None,
         queue: Queue::new(ctx, dir, dir),
         maintenance: Maintenance::new(ctx, dir, dir),
         prefs,
@@ -58,6 +98,7 @@ fn frame(a: &mut App, ctx: &Context, events: Vec<Event>, size: Vec2, scale: f32)
 }
 #[test]
 fn settings_after_batch_still_show_all_controls() {
+    let _guard = LANGUAGE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let ctx = Context::default();
     let dir = tempfile::tempdir().unwrap();
     let mut a = app(&ctx, dir.path());
@@ -79,7 +120,7 @@ fn settings_after_batch_still_show_all_controls() {
     );
     let last = output.shapes.iter().any(|s| {
         matches!(&s.shape,Shape::Text(t)
-        if t.galley.text().contains("Automatisch starten") &&
+        if t.galley.text().contains("Start automatically") &&
         s.clip_rect.contains(t.pos+t.galley.size()/2.0))
     });
     let ypos = |name: &str| {
@@ -93,10 +134,10 @@ fn settings_after_batch_still_show_all_controls() {
             .unwrap_or_else(|| panic!("Geen tekst {name}"))
     };
     assert!(
-        ypos("Video") > ypos("Onderhoud") + 16.,
+        ypos("Video") > ypos("Maintenance") + 16.,
         "Eerste optie overlapt de tabbladen, {} / {}",
         ypos("Video"),
-        ypos("Onderhoud")
+        ypos("Maintenance")
     );
     assert!(
         last,
@@ -105,6 +146,7 @@ fn settings_after_batch_still_show_all_controls() {
 }
 #[test]
 fn paste_once_context_and_snapshot() {
+    let _guard = LANGUAGE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let ctx = Context::default();
     let dir = tempfile::tempdir().unwrap();
     let mut a = app(&ctx, dir.path());
@@ -129,7 +171,7 @@ fn paste_once_context_and_snapshot() {
     assert_eq!(a.queue.tasks.len(), 1);
     assert!(a.note.is_empty() && a.text.is_empty());
     draw(&mut a, vec![p.clone()]);
-    assert_eq!(a.note, input::DUPLICATE);
+    assert_eq!(a.note, input::duplicate());
     a.dialog = Some(Dialog::Settings);
     draw(
         &mut a,
@@ -168,10 +210,11 @@ fn paste_once_context_and_snapshot() {
     ));
     a.dialog = None;
     a.submit(Some("  ".into()), true);
-    assert!(a.note.contains("klembord"));
+    assert!(a.note.contains("clipboard"));
 }
 #[test]
 fn hundred_rows_at_three_dpi_scales() {
+    let _guard = LANGUAGE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let ctx = Context::default();
     let dir = tempfile::tempdir().unwrap();
     let mut a = app(&ctx, dir.path());
@@ -203,4 +246,89 @@ fn hundred_rows_at_three_dpi_scales() {
             }
         }
     }
+}
+
+#[test]
+fn language_picker_changes_first_run_and_settings_without_restart() {
+    let _guard = LANGUAGE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    struct Reset;
+    impl Drop for Reset {
+        fn drop(&mut self) {
+            i18n::set_language(Language::English);
+        }
+    }
+    let _reset = Reset;
+    let ctx = Context::default();
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = app(&ctx, dir.path());
+    let mut setup = first_run::Setup::default();
+    let render = |a: &mut App, setup: &mut first_run::Setup, events: Vec<Event>| {
+        ctx.run(
+            RawInput {
+                screen_rect: Some(Rect::from_min_size(Pos2::ZERO, vec2(780., 540.))),
+                events,
+                ..Default::default()
+            },
+            |ctx| {
+                if a.dialog.is_some() {
+                    a.modal(ctx);
+                } else {
+                    assert!(!setup.show(ctx, dir.path(), &a.logo, &mut a.prefs));
+                }
+            },
+        )
+    };
+    let find = |output: &FullOutput, name: &str| {
+        output
+            .shapes
+            .iter()
+            .find_map(|s| match &s.shape {
+                Shape::Text(t) if t.galley.text() == name => {
+                    let pos = t.pos + t.galley.size() / 2.;
+                    s.clip_rect.contains(pos).then_some(pos)
+                }
+                _ => None,
+            })
+            .unwrap_or_else(|| panic!("Missing control {name}"))
+    };
+    for (prev, label, lang, next) in [
+        (
+            "Install all tools",
+            "Nederlands",
+            Language::Dutch,
+            "Alle hulpmiddelen installeren",
+        ),
+        ("Weergave", "English", Language::English, "Appearance"),
+    ] {
+        for _ in 0..3 {
+            render(&mut a, &mut setup, vec![]);
+        }
+        let output = render(&mut a, &mut setup, vec![]);
+        find(&output, prev);
+        let pos = find(&output, label);
+        for pressed in [true, false] {
+            render(
+                &mut a,
+                &mut setup,
+                vec![
+                    Event::PointerMoved(pos),
+                    Event::PointerButton {
+                        pos,
+                        button: PointerButton::Primary,
+                        pressed,
+                        modifiers: Modifiers::NONE,
+                    },
+                ],
+            );
+        }
+        let output = render(&mut a, &mut setup, vec![]);
+        find(&output, next);
+        assert_eq!(a.prefs.language, lang);
+        assert_eq!(i18n::language(), lang);
+        a.prefs.save(dir.path()).unwrap();
+        assert_eq!(Settings::load(dir.path()).0.language, lang);
+        a.section = 1;
+        a.dialog = Some(Dialog::Settings);
+    }
+    assert!(!dir.path().join("tools").exists());
 }

@@ -1,8 +1,9 @@
 use super::process::{self, Timeout};
 use super::selection::{self, Plan};
 use super::{
-    BAD_MEDIA, Event, INCOMPATIBLE, Job, LOST_AUDIO, Mode, NO_AUDIO, Outcome, adapter, storage,
+    Event, Job, Mode, Outcome, adapter, bad_media, incompatible, lost_audio, no_audio, storage,
 };
+use crate::i18n::tr;
 use serde_json::Value;
 use std::path::Path;
 
@@ -35,14 +36,14 @@ struct Media {
 
 impl Media {
     fn parse(json: &str) -> Result<Self, String> {
-        let v: Value = serde_json::from_str(json).map_err(|_| BAD_MEDIA)?;
+        let v: Value = serde_json::from_str(json).map_err(|_| bad_media())?;
         let container = v["format"]["format_name"]
             .as_str()
-            .ok_or(BAD_MEDIA)?
+            .ok_or_else(bad_media)?
             .to_owned();
         let mut video = None;
         let mut audio = None;
-        for stream in v["streams"].as_array().ok_or(BAD_MEDIA)? {
+        for stream in v["streams"].as_array().ok_or_else(bad_media)? {
             if stream["disposition"]["attached_pic"] == 1 {
                 continue;
             }
@@ -50,7 +51,7 @@ impl Media {
                 continue;
             };
             let t = Track {
-                index: stream["index"].as_u64().ok_or(BAD_MEDIA)?,
+                index: stream["index"].as_u64().ok_or_else(bad_media)?,
                 codec: codec.into(),
                 width: stream["width"].as_u64().unwrap_or(0) as u32,
                 height: stream["height"].as_u64().unwrap_or(0) as u32,
@@ -66,7 +67,7 @@ impl Media {
             }
         }
         if video.is_none() && audio.is_none() {
-            return Err(BAD_MEDIA.into());
+            return Err(bad_media().into());
         }
         Ok(Self {
             video,
@@ -91,17 +92,17 @@ impl Media {
             "opus" | "ogg" => "ogg",
             "mp3" => "mp3",
             "flac" => "flac",
-            _ => return Err(INCOMPATIBLE.into()),
+            _ => return Err(incompatible().into()),
         };
         if !self.container.split(',').any(|name| name == format) {
-            return Err(BAD_MEDIA.into());
+            return Err(bad_media().into());
         }
         match (&self.video, picture) {
             (Some(actual), Some(expected))
                 if (actual.width, actual.height, &actual.codec)
                     == (expected.width, expected.height, &expected.codec) => {}
             (None, None) => (),
-            _ => return Err(BAD_MEDIA.into()),
+            _ => return Err(bad_media().into()),
         }
         let codec = match ext {
             "m4a" => Some("aac"),
@@ -109,7 +110,7 @@ impl Media {
             _ => sound.map(|a| a.codec.as_str()),
         };
         if self.audio.as_ref().map(|a| a.codec.as_str()) != codec {
-            return Err(LOST_AUDIO.into());
+            return Err(lost_audio().into());
         }
         Ok(())
     }
@@ -135,7 +136,7 @@ fn source_name(work: &Path, file: &Path) -> Result<String, String> {
     file.file_name()
         .and_then(|v| v.to_str())
         .map(str::to_owned)
-        .ok_or_else(|| BAD_MEDIA.into())
+        .ok_or_else(|| bad_media().into())
 }
 
 impl Job<'_> {
@@ -160,14 +161,14 @@ impl Job<'_> {
             &mut |_| {},
         )?;
         if !out.success || !out.stderr.is_empty() {
-            return Err(BAD_MEDIA.into());
+            return Err(bad_media().into());
         }
         Media::parse(&out.stdout)
     }
 
     pub(super) fn finish(&mut self, mut plan: Plan, mode: Mode) -> Result<Outcome, String> {
-        self.stage("Bronbestand controleren");
-        let primary = plan.main.path.as_deref().ok_or(BAD_MEDIA)?;
+        self.stage(tr("Checking source file", "Bronbestand controleren"));
+        let primary = plan.main.path.as_deref().ok_or_else(bad_media)?;
         let main = self.probe(primary)?;
         if let (Some((title, source)), Some(seconds)) =
             (self.missing_duration.take(), main.duration)
@@ -183,17 +184,17 @@ impl Job<'_> {
         let other = extra.map(|path| self.probe(path)).transpose()?;
         let sound = other.as_ref().unwrap_or(&main).audio.as_ref();
         if sound.is_none() && mode != Mode::Video {
-            return Err(NO_AUDIO.into());
+            return Err(no_audio().into());
         }
         if sound.is_none() && plan.expect_audio {
-            return Err(LOST_AUDIO.into());
+            return Err(lost_audio().into());
         }
 
         let picture = if mode == Mode::Video {
-            let video = main
-                .video
-                .as_ref()
-                .ok_or("Er is geen videospoor. Kies Alleen audio.")?;
+            let video = main.video.as_ref().ok_or(tr(
+                "There is no video track. Choose Audio only.",
+                "Er is geen videospoor. Kies Alleen audio.",
+            ))?;
             let actual = video.width.min(video.height);
             let above = plan.cap.is_some_and(|max| actual > max);
             let unsupported = !plan.mkv
@@ -210,9 +211,11 @@ impl Job<'_> {
                 return Ok(plan.options());
             }
             if plan.width > 0 && plan.height > 0 && actual < plan.width.min(plan.height) {
-                return Err(
-                    "De bron leverde een lagere resolutie dan verwacht. Probeer opnieuw.".into(),
-                );
+                return Err(tr(
+                    "The source supplied a lower resolution than expected. Try again.",
+                    "De bron leverde een lagere resolutie dan verwacht. Probeer opnieuw.",
+                )
+                .into());
             }
             Some(video)
         } else {
@@ -221,7 +224,7 @@ impl Job<'_> {
         let (ext, encode) = if picture.is_some() {
             (if plan.mkv { "mkv" } else { "mp4" }, "copy")
         } else {
-            audio_format(mode, &sound.ok_or(NO_AUDIO)?.codec)
+            audio_format(mode, &sound.ok_or_else(no_audio)?.codec)
         };
         let mut args = Vec::<String>::new();
         args.extend(
@@ -270,13 +273,13 @@ impl Job<'_> {
         let path = self.work.join(&name);
         args.push(name);
         self.stage(if encode != "copy" {
-            "Converteren"
+            tr("Converting", "Converteren")
         } else if extra.is_some() {
-            "Samenvoegen"
+            tr("Merging", "Samenvoegen")
         } else if picture.is_none() {
-            "Audio opslaan"
+            tr("Saving audio", "Audio opslaan")
         } else {
-            "Video opslaan"
+            tr("Saving video", "Video opslaan")
         });
         let out = process::run(
             &self.tools.dir.join("ffmpeg.exe"),
@@ -313,10 +316,20 @@ impl Job<'_> {
             {
                 return Err(adapter::diagnose(&out.stderr).into());
             }
-            return Err(if encode!="copy" {"De audioconversie is mislukt. Kies een ander audioformaat."}
-                else {"Samenvoegen is mislukt. Controleer de vrije schijfruimte of kies een andere kwaliteit."}.into());
+            let message = if encode != "copy" {
+                tr(
+                    "Audio conversion failed. Choose another audio format.",
+                    "De audioconversie is mislukt. Kies een ander audioformaat.",
+                )
+            } else {
+                tr(
+                    "Merging failed. Check the available disk space or choose a different quality.",
+                    "Samenvoegen is mislukt. Controleer de vrije schijfruimte of kies een andere kwaliteit.",
+                )
+            };
+            return Err(message.into());
         }
-        self.stage("Bestand controleren");
+        self.stage(tr("Checking file", "Bestand controleren"));
         let result = self.probe(&path)?;
         result.verify(ext, picture, sound)?;
         self.check()?;

@@ -57,7 +57,10 @@ pub fn valid_window(v: &[f32; 4]) -> bool {
     unsafe { !MonitorFromRect(&r, MONITOR_DEFAULTTONULL).is_null() }
 }
 pub fn open(path: &Path, is_dir: bool, select: bool) -> Result<(), String> {
-    let err = "Dit bestand of deze map is niet meer beschikbaar.";
+    let err = videohaler::i18n::tr(
+        "This file or folder is no longer available.",
+        "Dit bestand of deze map is niet meer beschikbaar.",
+    );
     if !path.is_absolute() {
         return Err(err.into());
     }
@@ -99,7 +102,11 @@ pub fn open(path: &Path, is_dir: bool, select: bool) -> Result<(), String> {
         } as isize)
             <= 32
         {
-            return Err("Openen is mislukt. Controleer de standaardapp in Windows.".into());
+            return Err(videohaler::i18n::tr(
+                "Could not open the file. Check your default app in Windows.",
+                "Openen is mislukt. Controleer de standaardapp in Windows.",
+            )
+            .into());
         }
     }
     Ok(())

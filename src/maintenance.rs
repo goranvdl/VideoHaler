@@ -5,7 +5,7 @@ use std::{
     thread,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
-use videohaler::{queue::Queue, update::Manager};
+use videohaler::{i18n::tr, queue::Queue, update::Manager};
 #[derive(Clone, Copy, PartialEq)]
 enum Op {
     Check,
@@ -13,6 +13,34 @@ enum Op {
     Rollback,
     Recover,
 }
+impl Op {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Check => tr("Checking for updates…", "Controleren op updates…"),
+            Self::Rollback => tr(
+                "Restoring the previous version…",
+                "Vorige versie herstellen…",
+            ),
+            Self::Activate => tr("Activating the update…", "Update activeren…"),
+            Self::Recover => tr("Checking yt-dlp…", "yt-dlp controleren…"),
+        }
+    }
+}
+
+fn last_checked(seconds: Option<u64>) -> String {
+    let Some(s) = seconds else {
+        return tr("Not checked yet", "Nog niet gecontroleerd").into();
+    };
+    let ago = match s {
+        0..60 => tr("just now", "zojuist").into(),
+        60..120 => tr("1 minute ago", "1 minuut geleden").into(),
+        120..3600 => format!("{} {}", s / 60, tr("minutes ago", "minuten geleden")),
+        3600..7200 => tr("1 hour ago", "1 uur geleden").into(),
+        _ => format!("{} {}", s / 3600, tr("hours ago", "uur geleden")),
+    };
+    format!("{} {ago}", tr("Last checked", "Laatste controle"))
+}
+
 pub struct Maintenance {
     engine: Option<Manager>,
     busy: Option<Op>,
@@ -26,6 +54,9 @@ pub struct Maintenance {
     activation_failed: bool,
 }
 impl Maintenance {
+    pub fn idle(&self) -> bool {
+        self.engine.is_some() && self.busy.is_none() && !self.pending_rollback
+    }
     pub fn new(ctx: &egui::Context, install: &Path, data: &Path) -> Self {
         let (tx, rx) = mpsc::channel();
         let base = install.join("tools/yt-dlp.exe");
@@ -61,12 +92,7 @@ impl Maintenance {
             return;
         }
         self.busy = Some(op);
-        self.message = match op {
-            Op::Check => "Controleren op updates…",
-            Op::Rollback => "Vorige versie herstellen…",
-            _ => "Engine controleren…",
-        }
-        .into();
+        self.message.clear();
         let tx = self.tx.clone();
         let ctx = self.ctx.clone();
         thread::spawn(move || {
@@ -149,34 +175,63 @@ impl Maintenance {
                 .as_secs()
                 .saturating_sub(t)
         });
-        let ago = match since {
-            None => "nog niet gecontroleerd".into(),
-            Some(0..60) => "zojuist".into(),
-            Some(s @ 60..3600) => format!("{} min geleden", s / 60),
-            Some(s) => format!("{} uur geleden", s / 3600),
-        };
         ui.label(format!(
-            "yt-dlp {}   ·   Laatste controle {ago}",
-            m.version()
+            "yt-dlp {}   ·   {}",
+            m.version(),
+            last_checked(since)
         ));
-        ui.checkbox(auto, "Automatisch bijwerken via GitHub");
+        ui.checkbox(
+            auto,
+            tr(
+                "Update automatically via GitHub",
+                "Automatisch bijwerken via GitHub",
+            ),
+        );
         let can = m.can_rollback() && !self.pending_rollback;
         ui.add_enabled_ui(self.busy.is_none(), |ui| {
             ui.horizontal_wrapped(|ui| {
-                if ui.button("Nu controleren").clicked() {
+                if ui.button(tr("Check now", "Nu controleren")).clicked() {
                     self.launch(Op::Check)
                 }
                 if ui
-                    .add_enabled(can, egui::Button::new("Vorige versie herstellen"))
+                    .add_enabled(
+                        can,
+                        egui::Button::new(tr(
+                            "Restore previous version",
+                            "Vorige versie herstellen",
+                        )),
+                    )
                     .clicked()
                 {
                     self.pending_rollback = true;
-                    self.message = "Herstel zodra de wachtrij leeg is.".into();
+                    self.message.clear();
                 }
             })
         });
-        if !self.message.is_empty() {
+        if let Some(op) = self.busy {
+            ui.small(op.label());
+        } else if self.pending_rollback {
+            ui.small(tr(
+                "The previous version will be restored when the queue is empty.",
+                "Herstel zodra de wachtrij leeg is.",
+            ));
+        } else if !self.message.is_empty() {
             ui.small(&self.message);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::last_checked;
+
+    #[test]
+    fn relative_check_times() {
+        assert_eq!(last_checked(None), "Not checked yet");
+        assert_eq!(last_checked(Some(59)), "Last checked just now");
+        assert_eq!(last_checked(Some(60)), "Last checked 1 minute ago");
+        assert_eq!(last_checked(Some(120)), "Last checked 2 minutes ago");
+        assert_eq!(last_checked(Some(3600)), "Last checked 1 hour ago");
+        assert_eq!(last_checked(Some(7200)), "Last checked 2 hours ago");
     }
 }

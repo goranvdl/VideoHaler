@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use std::{
     ffi::OsString,
     fs::{self, File},
@@ -41,8 +42,19 @@ pub fn atomic_write(path: &Path, bytes: &[u8]) -> io::Result<()> {
     tmp.persist(path).map_err(|e| e.error)?;
     Ok(())
 }
-const WRONG: &str = "Onveilig of ongeldig mediabestand. De taak is gestopt.";
-const DIRECTORY: &str = "De doelmap is niet beschikbaar. Kies een andere map.";
+fn wrong() -> &'static str {
+    tr(
+        "Unsafe or invalid media file. The task has stopped.",
+        "Onveilig of ongeldig mediabestand. De taak is gestopt.",
+    )
+}
+
+fn directory() -> &'static str {
+    tr(
+        "The destination folder is unavailable. Choose another folder.",
+        "De doelmap is niet beschikbaar. Kies een andere map.",
+    )
+}
 pub const FINAL: &[&str] = &["mp4", "mkv", "m4a", "mp3", "mka", "opus", "ogg", "flac"];
 const INPUT: &[&str] = &[
     "unknown_video",
@@ -92,23 +104,33 @@ pub fn validate(work: &Path, file: &Path) -> Result<(), String> {
         File::open(file).ok()?.read_exact(&mut magic).ok()?;
         (magic != *b"MZ" && magic != *b"#!").then_some(())
     };
-    check().ok_or_else(|| WRONG.into())
+    check().ok_or_else(|| wrong().into())
 }
 pub fn space(dir: &Path, needed: u64) -> Result<(), String> {
     let mut free = 0u64;
     if unsafe { GetDiskFreeSpaceExW(wide(dir).as_ptr(), &mut free, null_mut(), null_mut()) } == 0 {
-        return Err(DIRECTORY.into());
+        return Err(directory().into());
     }
     if free < needed {
-        return Err("Onvoldoende schijfruimte. Maak ruimte vrij of kies een andere map.".into());
+        return Err(tr(
+            "Not enough disk space. Free up space or choose another folder.",
+            "Onvoldoende schijfruimte. Maak ruimte vrij of kies een andere map.",
+        )
+        .into());
     }
     Ok(())
 }
 fn disk_error(e: io::Error) -> String {
     match e.raw_os_error() {
-        Some(39 | 112) => "De schijf is vol. Maak ruimte vrij of kies een andere map.",
-        Some(5 | 19 | 32) => "Geen schrijfrechten of het bestand is bezet. Kies een andere map.",
-        _ => DIRECTORY,
+        Some(39 | 112) => tr(
+            "The disk is full. Free up space or choose another folder.",
+            "De schijf is vol. Maak ruimte vrij of kies een andere map.",
+        ),
+        Some(5 | 19 | 32) => tr(
+            "The file is in use or you do not have write permission. Choose another folder.",
+            "Geen schrijfrechten of het bestand is bezet. Kies een andere map.",
+        ),
+        _ => directory(),
     }
     .into()
 }
@@ -118,7 +140,7 @@ pub fn destination(dir: &Path, managed: &[PathBuf]) -> Result<(), String> {
         || wide(dir).len() > 210
         || dir.as_os_str().encode_wide().any(|u| u == 0)
     {
-        return Err(DIRECTORY.into());
+        return Err(directory().into());
     }
     let real = dir.canonicalize().map_err(disk_error)?;
     let lower = PathBuf::from(real.to_string_lossy().to_lowercase());
@@ -133,7 +155,11 @@ pub fn destination(dir: &Path, managed: &[PathBuf]) -> Result<(), String> {
                 .starts_with(".videohaler-")
         })
     {
-        return Err("Kies een map buiten de programmamappen van VideoHaler.".into());
+        return Err(tr(
+            "Choose a folder outside the VideoHaler program folders.",
+            "Kies een map buiten de programmamappen van VideoHaler.",
+        )
+        .into());
     }
     space(dir, 1024 * 1024)
 }
@@ -199,9 +225,12 @@ pub fn place(
     managed: &[PathBuf],
 ) -> Result<PathBuf, String> {
     validate(work, file)?;
-    let ext = file.extension().and_then(|s| s.to_str()).ok_or(WRONG)?;
+    let ext = file
+        .extension()
+        .and_then(|s| s.to_str())
+        .ok_or_else(wrong)?;
     if !FINAL.contains(&ext) {
-        return Err(WRONG.into());
+        return Err(wrong().into());
     }
     destination(target, managed)?;
     let stem = safe_title(title, 240 - wide(target).len() - 12);
@@ -214,7 +243,7 @@ pub fn place(
         space(target, len)?;
         let mut copy = NamedTempFile::new_in(target).map_err(disk_error)?;
         if io::copy(&mut src, &mut copy).map_err(disk_error)? != len {
-            return Err(WRONG.into());
+            return Err(wrong().into());
         }
         copy.as_file().sync_all().map_err(disk_error)?;
         tmp = copy.into_temp_path();
@@ -238,7 +267,11 @@ pub fn place(
             return Err(disk_error(e));
         }
     }
-    Err("Te veel bestanden met deze titel. Kies een andere map.".into())
+    Err(tr(
+        "Too many files have this title. Choose another folder.",
+        "Te veel bestanden met deze titel. Kies een andere map.",
+    )
+    .into())
 }
 #[cfg(test)]
 mod tests {

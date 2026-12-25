@@ -1,11 +1,13 @@
-use super::{verify::*, *};
+use super::{
+    labels::{GITHUB_LIMIT, INVALID_RELEASE, NETWORK},
+    verify::*,
+    *,
+};
 use reqwest::{Url, blocking::Client, redirect::Policy};
 use std::time::Duration;
 
 const API: &str = "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest";
 const DOWNLOAD: &str = "https://github.com/yt-dlp/yt-dlp/releases/download";
-const NETWORK: &str = "GitHub is niet bereikbaar. Controleer later opnieuw.";
-const INVALID: &str = "GitHub gaf geen geldige, stabiele Windows-versie terug.";
 
 #[derive(Deserialize)]
 struct Release {
@@ -22,16 +24,16 @@ struct Asset {
 }
 
 fn release_version(metadata: &[u8]) -> Result<String, String> {
-    let release: Release = serde_json::from_slice(metadata).map_err(|_| INVALID)?;
+    let release: Release = serde_json::from_slice(metadata).map_err(|_| INVALID_RELEASE)?;
     let version = release.tag_name;
     if release.draft || release.prerelease || version_key(&version).is_none() {
-        return Err(INVALID.into());
+        return Err(INVALID_RELEASE.into());
     }
     for name in [BINARY, SUMS, SIGNATURE] {
         let mut matches = release.assets.iter().filter(|a| a.name == name);
-        let url = &matches.next().ok_or(INVALID)?.browser_download_url;
+        let url = &matches.next().ok_or(INVALID_RELEASE)?.browser_download_url;
         if matches.next().is_some() || url != &format!("{DOWNLOAD}/{version}/{name}") {
-            return Err(INVALID.into());
+            return Err(INVALID_RELEASE.into());
         }
     }
     Ok(version)
@@ -79,10 +81,10 @@ impl Github {
             .send()
             .map_err(|_| NETWORK)?;
         if response.status() == 403 || response.status() == 429 {
-            return Err("GitHub weigert tijdelijk nieuwe aanvragen. Probeer het later.".into());
+            return Err(GITHUB_LIMIT.into());
         }
         if response.status() != 200 || response.content_length().is_some_and(|len| len > max) {
-            return Err(INVALID.into());
+            return Err(INVALID_RELEASE.into());
         }
         read_limited(response, max).map_err(|_| NETWORK.into())
     }

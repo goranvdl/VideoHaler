@@ -15,11 +15,11 @@ Name "${PRODUCT}"
 OutFile "${OUTPUT}"
 InstallDir "$LOCALAPPDATA\Programs\${PRODUCT}"
 VIProductVersion "${VERSION}.0"
-VIAddVersionKey /LANG=1043 "ProductName" "${PRODUCT}"
-VIAddVersionKey /LANG=1043 "ProductVersion" "${VERSION}"
-VIAddVersionKey /LANG=1043 "FileVersion" "${VERSION}.0"
-VIAddVersionKey /LANG=1043 "FileDescription" "${PRODUCT} installeren"
-VIAddVersionKey /LANG=1043 "LegalCopyright" ""
+VIAddVersionKey /LANG=1033 "ProductName" "${PRODUCT}"
+VIAddVersionKey /LANG=1033 "ProductVersion" "${VERSION}"
+VIAddVersionKey /LANG=1033 "FileVersion" "${VERSION}.0"
+VIAddVersionKey /LANG=1033 "FileDescription" "${PRODUCT} setup"
+VIAddVersionKey /LANG=1033 "LegalCopyright" "© 2026 goranvdl · VideoHaler GPLv3"
 !define MUI_ICON "${PAYLOAD}\${PRODUCT}.ico"
 !define MUI_UNICON "${PAYLOAD}\${PRODUCT}.ico"
 !ifdef SIGNTOOL
@@ -28,15 +28,29 @@ VIAddVersionKey /LANG=1043 "LegalCopyright" ""
 
 !define MUI_ABORTWARNING
 !define MUI_COMPONENTSPAGE_NODESC
+!ifdef PUBLIC_SETUP
+  !define MUI_COMPONENTSPAGE_TEXT_TOP "After setup, choose English or Nederlands. Install all four tools in one click from GitHub (about 187 MB) or use a local folder."
+!endif
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
+!ifdef PUBLIC_SETUP
+  !define MUI_FINISHPAGE_TEXT "${PRODUCT} is installed. On first launch, choose English or Nederlands and click $\"Install all tools$\" to finish setup. You can also use a local folder."
+!endif
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${PRODUCT}.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "${PRODUCT} starten"
+!define MUI_FINISHPAGE_RUN_TEXT "Launch ${PRODUCT}"
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_COMPONENTS
 !insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "Dutch"
+
+LangString CloseFirst ${LANG_ENGLISH} "Close ${PRODUCT} and try again."
+LangString CloseFirst ${LANG_DUTCH} "Sluit ${PRODUCT} eerst normaal af en probeer het opnieuw."
+LangString RemoveApp ${LANG_ENGLISH} "Uninstall ${PRODUCT}"
+LangString RemoveApp ${LANG_DUTCH} "${PRODUCT} verwijderen"
+LangString RemovePrefs ${LANG_ENGLISH} "Also delete my settings"
+LangString RemovePrefs ${LANG_DUTCH} "Ook mijn voorkeuren wissen"
 
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT}"
 !define TESTKEY "Software\${PRODUCT}InstallerTest"
@@ -56,7 +70,7 @@ Var testRoot
   ${If} $0 == 0
   ${OrIf} $1 == 183
     System::Call 'kernel32::CloseHandle(p r0)'
-    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Sluit ${PRODUCT} eerst normaal af en probeer het opnieuw." /SD IDCANCEL IDRETRY retry
+    MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(CloseFirst)" /SD IDCANCEL IDRETRY retry
     SetErrorLevel 32
     Quit
   ${EndIf}
@@ -108,6 +122,7 @@ Var testRoot
 !macroend
 
 !macro UninstallFile item
+  IfFileExists "$INSTDIR\${item}" 0 +2
   Delete "$INSTDIR\${item}"
 !macroend
 
@@ -130,7 +145,11 @@ Function CleanStage
   RMDir "$stage"
 FunctionEnd
 
-Section "${PRODUCT} en hulpmiddelen" Main
+!ifdef PUBLIC_SETUP
+Section "${PRODUCT} and licenses" Main
+!else
+Section "${PRODUCT} and tools" Main
+!endif
   SectionIn RO
   !insertmacro LockApp
   !insertmacro CheckDirectory "$INSTDIR" bad
@@ -186,13 +205,13 @@ Section "${PRODUCT} en hulpmiddelen" Main
   prepareFailed:
     Call CleanStage
   bad:
-    MessageBox MB_OK|MB_ICONSTOP "Installatie mislukt. Controleer de doelmap, vrije ruimte en bestanden die nog geopend zijn." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "Installation failed. Check the destination folder and available disk space, then close any open files and try again." /SD IDOK
     SetErrorLevel 5
     Quit
   done:
 SectionEnd
 
-Section /o "Snelkoppeling op het bureaublad" DesktopShortcut
+Section /o "Create a desktop shortcut" DesktopShortcut
   CreateDirectory "$desk"
   CreateShortcut "$desk\${PRODUCT}.lnk" "$INSTDIR\${PRODUCT}.exe"
   WriteRegDWORD HKCU "$key" "DesktopShortcut" 1
@@ -203,9 +222,10 @@ Section -Finish
 SectionEnd
 
 Function .onInit
+  StrCpy $LANGUAGE ${LANG_ENGLISH}
   !insertmacro Paths
   ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP|MB_OK "Deze versie vereist Windows x64." /SD IDOK
+    MessageBox MB_ICONSTOP|MB_OK "This version requires 64-bit Windows." /SD IDOK
     SetErrorLevel 10
     Quit
   ${EndIf}
@@ -230,6 +250,7 @@ Function .onInit
 FunctionEnd
 
 Function un.onInit
+  StrCpy $LANGUAGE ${LANG_ENGLISH}
   !insertmacro Paths
   ReadRegStr $0 HKCU "${TESTKEY}" "InstallLocation"
   ${If} $0 == "$INSTDIR"
@@ -246,18 +267,36 @@ Function un.onInit
   !insertmacro CheckDirectory "$INSTDIR" unsafe
   !insertmacro CheckDirectory "$INSTDIR\tools" unsafe
   !insertmacro CheckDirectory "$INSTDIR\licenses" unsafe
+  ; Settings::save schrijft de taal als tweede eigenschap in UTF-8 (ASCII-regel).
+  ; Lees alleen het begin van onze eigen instellingen en gebruik anders Engels.
+  FileOpen $1 "$data\settings.json" r
+  IfErrors ready
+  StrCpy $2 6
+  readLanguage:
+    ClearErrors
+    FileRead $1 $3
+    IfErrors closeSettings
+    StrCpy $3 $3 18
+    StrCmp $3 '  "language": "nl"' dutch
+    IntOp $2 $2 - 1
+    IntCmp $2 0 closeSettings closeSettings readLanguage
+  dutch:
+    StrCpy $LANGUAGE ${LANG_DUTCH}
+  closeSettings:
+    FileClose $1
+  ready:
   Return
   unsafe:
     SetErrorLevel 11
     Quit
 FunctionEnd
 
-Section "un.${PRODUCT} verwijderen" un.Main
+Section "un.$(RemoveApp)" un.Main
   SectionIn RO
   !insertmacro LockApp
   SetOutPath "$TEMP"
   ClearErrors
-  !insertmacro ForEveryFile UninstallFile
+  !insertmacro ForRemoval UninstallFile
   IfErrors 0 +3
     SetErrorLevel 5
     Quit
@@ -272,7 +311,7 @@ Section "un.${PRODUCT} verwijderen" un.Main
   RMDir "$INSTDIR"
 SectionEnd
 
-Section /o "un.Ook mijn voorkeuren wissen"
+Section /o "un.$(RemovePrefs)"
   !insertmacro CheckDirectory "$data" skipData
   Delete "$data\settings.json"
   RMDir "$data"

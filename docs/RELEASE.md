@@ -1,8 +1,8 @@
 # Windows-release en beheer
 
-De broncode is openbaar. De installer van 1.0.0 staat als concept op GitHub. Volg de [ontwikkelgids](ONTWIKKELEN.md) voor een snelle start of gebruik de stappen hieronder. Na de bouw kun je verder met de [gebruikershandleiding](GEBRUIK.md).
+[Download de openbare versie 1.1.0](https://github.com/goranvdl/VideoHaler/releases/tag/v1.1.0). De openbare setup bevat VideoHaler, de eigen licentie en kennisgevingen. De gebruiker kiest in de app voor de originele downloads via GitHub of voor een [lokale map](GEBRUIK.md#hulpmiddelen-offline-installeren). Volg de [ontwikkelgids](ONTWIKKELEN.md) voor een snelle start of gebruik de stappen hieronder. Na de bouw kun je verder met de [gebruikershandleiding](GEBRUIK.md).
 
-Deze procedure maakt een lokale, persoonlijke testbuild. Er wordt niets gepubliceerd. De eerste build gebruikte Windows 11 x64, PowerShell 7.6.9, Rust 1.101.0, MSVC 14.44.35207, Windows SDK 10.0.26100.0 en NSIS 3.13 Unicode. De exacte binaire versies, controlesommen en importtabellen staan na een geslaagde build in `dist/versions.json`.
+De bouwopdracht maakt een lokaal bestand. Er wordt niets automatisch gepubliceerd. De eerste build gebruikte Windows 11 x64, PowerShell 7.6.9, Rust 1.101.0, MSVC 14.44.35207, Windows SDK 10.0.26100.0 en NSIS 3.13 Unicode. De exacte binaire versies, controlesommen en importtabellen staan na een geslaagde build in `dist/versions.json`.
 
 ## Eenmalig op de bouwmachine
 
@@ -21,8 +21,10 @@ Op de oorspronkelijke bouwmachine kan het script ook de gecontroleerde lokale `.
 ## Bouwen en controleren
 
 ```powershell
-.\scripts\build-release.ps1
+.\scripts\build-release.ps1 -Public
 ```
+
+**Kies de juiste variant.** Met `-Public` levert het script de openbare Windows-setup zonder mediaprogramma’s. Zonder deze parameter maakt het een lokale bundel voor persoonlijk offlinegebruik met de vier programma’s. Beide schrijven dezelfde bestandsnaam. Controleer vóór uploaden dat in `dist/versions.json` de waarde van `buildClass` gelijk is aan `public-preview` en dat `bundledTools` op `false` staat. De schakelaar `-Offline` gaat uitsluitend over de downloadcache van de bouwmachine.
 
 Het script stopt bij fouten, zet de vorige gelijknamige uitvoer apart onder `.cache/build-*/previous-*` en schrijft de nieuwe setup pas na de installatieproef naar `dist`. De bestandsnamen en versie volgen uit `Cargo.toml`. Automatische resultaten staan in `dist/BUILD.md`. Het afzonderlijke acceptatieverslag `dist/TESTVERSLAG.md` documenteert de oorspronkelijke proef en wordt bij opnieuw bouwen niet herschreven. De procedure omvat de volgende stappen.
 
@@ -31,7 +33,7 @@ Het script stopt bij fouten, zet de vorige gelijknamige uitvoer apart onder `.ca
 - `scripts/notices.ps1` maakt een licentie-inventaris voor de Windows-afhankelijkheden. `scripts/package.ps1` stelt een expliciete bestandslijst samen. NSIS maakt zowel de installatie- als verwijdercode. `scripts/test-install.ps1` controleert een eerdere proefverpakking met dezelfde app, de bezetmelding, terugzetten bij een geblokkeerde wissel, reparatie, upgrade, herinstallatie, snelkoppelingen, register, stille verwijdering en hashes van een onbekend bestand, voorkeuren en testmedia.
 - De app gebruikt statische MSVC-koppeling. Het bouwscript inventariseert reguliere en vertraagde imports. Dynamisch geladen onderdelen, ingebedde Python-DLL’s en grafische stuurprogramma’s vereisen aanvullend de proef op een schone machine.
 
-Voor herhaling zonder extra downloads moeten de Cargo-cache, de vaste toolchain, de C++-omgeving en alle downloads uit `installer/toolchain.json` in `.cache` aanwezig zijn. Gebruik na een geslaagde bouw `.\scripts\build-release.ps1 -Offline`. Windows moet de keten van Deno's Authenticode-certificaat kunnen valideren. De controle blijft ingeschakeld.
+Voor herhaling zonder extra downloads moeten de Cargo-cache, de vaste toolchain, de C++-omgeving en alle downloads uit `installer/toolchain.json` in `.cache` aanwezig zijn. Gebruik na een geslaagde bouw `.\scripts\build-release.ps1 -Public -Offline`. Windows moet de keten van Deno's Authenticode-certificaat kunnen valideren. De controle blijft ingeschakeld.
 
 ## Handmatig bouwen op GitHub
 
@@ -39,10 +41,12 @@ Met schrijfrechten kun je de [Windows-workflow](../.github/workflows/windows.yml
 
 ## Installatie, reparatie en herstel
 
+De installatie begint in het Engels. Na de installatie staat de taalkeuze in het eerste scherm en onder **Settings → Appearance**. De verwijderwizard leest de taal uit de bewaarde voorkeuren.
+
 Start als gewone gebruiker. Met de grafische [Modern UI 2](https://nsis.sourceforge.io/Docs/Modern%20UI%202/Readme.html) kan de gebruiker een bureaubladsnelkoppeling kiezen en na afloop starten. De vaste installatiemap is `%LOCALAPPDATA%\Programs\VideoHaler`. De 64-bit registersleutel is `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\VideoHaler`. Voer de setup opnieuw uit voor reparatie of een nieuwere versie. De setup pakt eerst uit binnen dezelfde map en zet vorige bestanden apart tot de wissel is gelukt. Bij een bestandsfout worden de oude bestanden teruggezet. Een stroomonderbreking tijdens hernoemen is geen geteste transactie. Bewaar in dat geval een eventuele herstelmap en voer de eerder gecontroleerde setup opnieuw uit.
 
 ```powershell
-$setup = (Resolve-Path .\dist\VideoHaler-Setup-1.0.0-x64.exe).Path
+$setup = (Resolve-Path .\dist\VideoHaler-Setup-1.1.0-x64.exe).Path
 $p = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
 $p.ExitCode
 ```
@@ -72,7 +76,7 @@ De installatie verandert geen bestandsassociaties, PATH of automatische opstart.
 
 - Leg de nieuwe productversie vast in `Cargo.toml`. Werk `Cargo.lock` alleen na beoordeling bij. Vergelijk elke nieuwe vaste tool met de officiële hash en beschikbare handtekening. Leg downloadlocatie, platform, versie en archiefhash vast in `installer/toolchain.json` en de vier uitgepakte hashes in `installer/hashes.json`. Gebruik een nieuwe lege cache bij een versieovergang en controleer de uitpakpatronen in `scripts/get-tools.ps1`.
 - De [officiële yt-dlp-sleutel](https://raw.githubusercontent.com/yt-dlp/yt-dlp/2026.12.12/public.key) heeft vingerafdruk `AC0C BBE6 848D 6A87 3464 AF4E 57CF 6593 3B5A 7581`. Vertrouw een sleutelwissel alleen na onafhankelijke bevestiging van de volledige vingerafdruk en een nieuwe gecontroleerde appbuild. Werk sleutelbestand, vaste controlewaarde in `src/update/verify.rs`, manifest en testmateriaal samen bij. Zie [sleutelbeheer](../assets/keys/README.md). De negatieve testsleutel in `tests/update` hoort uitsluitend bij de tests.
-- De meegeleverde engine blijft intact. Nieuwe versies komen in `%LOCALAPPDATA%\VideoHaler\engines\<versie>` met de ondertekende lijst en handtekening. Het actieve versiebestand heet `active.json`. Controleer de overgang vanuit de vorige build, de automatische terugval bij een beschadigde versie en **Vorige versie herstellen**. Een netwerkfout vereist geen herstel. `.\tests\update\test-updates.ps1 -Online` voert de aanvullende proef uit via GitHub.
+- De gecontroleerde basisversie blijft intact. Nieuwe versies komen in `%LOCALAPPDATA%\VideoHaler\engines\<versie>` met de ondertekende lijst en handtekening. Het actieve versiebestand heet `active.json`. Controleer de overgang vanuit de vorige build, de automatische terugval bij een beschadigde versie en **Vorige versie herstellen**. Een netwerkfout vereist geen herstel. `.\tests\update\test-updates.ps1 -Online` voert de aanvullende proef uit via GitHub.
 - Werk Deno, FFmpeg en de app uitsluitend bij met een nieuwe setup. Gebruik de [door FFmpeg vermelde distributie](https://ffmpeg.org/download.html), controleer `-version` en `-buildconf` en wijs `--enable-nonfree` af. Actualiseer alle licentieteksten en bronarchieven bij gewijzigde versies.
 
 ## Optionele Authenticode-ondertekening
@@ -80,17 +84,21 @@ De installatie verandert geen bestandsassociaties, PATH of automatische opstart.
 Gebruik uitsluitend een geautoriseerd certificaat in de persoonlijke Windows-certificaatopslag en [SignTool uit de Windows SDK](https://learn.microsoft.com/en-us/windows/win32/seccrypto/signtool). De parameter is de openbare certificaatvingerafdruk. Er gaan geen privésleutels of wachtwoorden naar de repository of bouwopdracht.
 
 ```powershell
-.\scripts\build-release.ps1 -SigningThumbprint $env:VIDEOHALER_CERT -TimestampServer https://timestamp.digicert.com
+.\scripts\build-release.ps1 -Public -SigningThumbprint $env:VIDEOHALER_CERT -TimestampServer https://timestamp.digicert.com
 ```
 
-De appkopie, via `!uninstfinalize` de verwijderaar en daarna de volledige setup krijgen SHA-256 en een RFC 3161-tijdstempel. De installatieproef vergelijkt de ondertekenaars. Zonder certificaat blijft de interne build ongetekend. SmartScreen kan een waarschuwing tonen. De definitieve controlesommen worden na deze stappen geschreven.
+De appkopie, via `!uninstfinalize` de verwijderaar en daarna de volledige setup krijgen SHA-256 en een RFC 3161-tijdstempel. De installatieproef vergelijkt de ondertekenaars. Zonder certificaat is de build ongetekend. SmartScreen kan een waarschuwing tonen. De definitieve controlesommen worden na deze stappen geschreven.
 
 ## Bronarchief en voorwaarden voor verspreiding
 
-Maak voor een nieuwe versie eerst de hieronder beschreven bundel van derden en draai daarna `.\scripts\build-release.ps1`. Werk het acceptatieverslag en de verwijzingen naar de versie bij. Met `.\scripts\source-project.ps1` maak je vervolgens het kleine bronarchief met de documentatie en testbewijzen. Dat script voegt de controlesommen van het eigen bronarchief en het testverslag toe aan `dist/SHA256SUMS.txt`. Houd dit bestand naast de archieven. Controleer voor een nieuwe uitgave de selectie van proefbestanden, schermafbeeldingen en lokale paden.
+Voor de openbare versie voer je achtereenvolgens `.\scripts\build-release.ps1 -Public` en `.\scripts\source-rust.ps1` uit. Het tweede script verzamelt de Windows-afhankelijkheden uit Cargo.lock en de Rust-standaardbibliotheek. Lever dit aanvullende bronarchief met de eigen bronnen aan bij dezelfde release. Houd de externe yt-dlp-, Deno- en FFmpeg-programma’s buiten de openbare setup. Werk het acceptatieverslag en de verwijzingen naar de versie bij. Met `.\scripts\source-project.ps1` maak je vervolgens het kleine bronarchief met de documentatie en testbewijzen. Dat script voegt de controlesommen van het eigen bronarchief en het testverslag toe aan `dist/SHA256SUMS.txt`. Houd dit bestand naast de archieven. Controleer voor een nieuwe uitgave de selectie van proefbestanden, schermafbeeldingen en lokale paden.
 
-Met `.\scripts\source-bundle.ps1` ontstaat `dist/VideoHaler-Bronnen-derden-1.0.0.zip`. Gebruik `-Offline` bij een gevulde `.cache/sources`. De [versielijst](../installer/sources.json) bevat SHA-256 en herkomst van de bewaarde archieven. Het script controleert de bytes na opname nogmaals. Dit archief gaat niet mee in de setup. Bouw het vooraf als de hash ook in `SHA256SUMS.txt` moet komen.
+De eigen code, het icoon en de eigen documentatie vallen onder [GPLv3](../LICENSE). De openbare uitgave bevat ook de licentie- en auteursrechtteksten van gebruikte bibliotheken. De [kennisgevingen](../THIRD_PARTY_NOTICES.md) beschrijven de externe componenten.
+
+### Alleen voor de lokale bundel
+
+Met `.\scripts\source-bundle.ps1` ontstaat `dist/VideoHaler-Bronnen-derden-1.1.0.zip`. Gebruik `-Offline` bij een gevulde `.cache/sources`. De [versielijst](../installer/sources.json) bevat SHA-256 en herkomst van de bewaarde archieven. Het script controleert de bytes na opname nogmaals. Dit archief gaat niet mee in de setup. Bouw het vooraf als de hash ook in `SHA256SUMS.txt` moet komen.
 
 Het archief bevat de oorspronkelijke FFmpeg-bronrevisie, de vermelde externe bibliotheken uit Gyan's versieoverzicht, de release en bouwscripts van yt-dlp, EJS, CPython, de door yt-dlp gerapporteerde Python-bibliotheken en de Deno-bronboom. Er zijn geen wijzigingen aan deze componenten aangebracht. De namen en versies komen uit de werkelijke configuratie, de x264-encoderidentificatie en de tooluitvoer. De vastgelegde AMF-headers zijn een MSYS2-bronpakket met bijbehorende handtekening. Het archief wordt alleen opgeslagen en gehasht, niet uitgevoerd. Verifieer die handtekening met de toepasselijke MSYS2-sleutel voordat dit onderdeel voor een eigen herbouw wordt gebruikt.
 
-**Nog te beoordelen vóór verspreiding.** De [GPL-voorwaarden van FFmpeg](https://github.com/FFmpeg/FFmpeg/blob/master/LICENSE.md) hangen af van de specifieke koppeling. De [Windows-binary van yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/README.md#licensing) bevat aanvullende GPL-code. De bundel is voorbereid voor licentiecontrole. De volledige overeenstemming met alle indirecte afhankelijkheden, distributiepatches, gebruikte PyInstaller-bootloader, MSYS2-bouwrecepten en third-partycomponenten van Deno/V8 is nog niet aangetoond. Vraag zo nodig eerst de exacte recepten en bijbehorende broncode bij de oorspronkelijke bouwers op. Controleer ook de voorwaarden voor statische MSVC-koppeling en codecs. Lever de volledige geverifieerde bijbehorende bronnen, wijzigingen, bouwinstructies, licenties en kennisgevingen bij een toegestane uitgifte samen met dezelfde versie van de binaries aan ontvangers. Ken de eigen code geen licentie toe zonder besluit van de rechthebbende.
+**Voor verspreiding van een eigen offlinebundel met mediaprogramma’s.** De [GPL-voorwaarden van FFmpeg](https://github.com/FFmpeg/FFmpeg/blob/master/LICENSE.md) hangen af van de specifieke koppeling. De [Windows-binary van yt-dlp](https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/README.md#licensing) bevat aanvullende GPL-code. De bundel is voorbereid voor licentiecontrole. De volledige overeenstemming met alle indirecte afhankelijkheden, distributiepatches, gebruikte PyInstaller-bootloader, MSYS2-bouwrecepten en third-partycomponenten van Deno/V8 is nog niet aangetoond. Vraag zo nodig eerst de exacte recepten en bijbehorende broncode bij de oorspronkelijke bouwers op. Controleer ook de voorwaarden voor statische MSVC-koppeling en codecs. Lever de volledige geverifieerde bijbehorende bronnen, wijzigingen, bouwinstructies, licenties en kennisgevingen bij een toegestane uitgifte samen met dezelfde versie van de binaries aan ontvangers. Deze aanvullende beoordeling is specifiek voor de variant waarin de externe programma’s zelf meegeleverd worden.

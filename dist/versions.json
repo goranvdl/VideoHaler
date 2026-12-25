@@ -1,10 +1,17 @@
 {
   "product": "VideoHaler",
-  "version": "1.0.0",
-  "builtUtc": "2026-12-25T08:24:27.3000816Z",
-  "buildClass": "internal-test",
+  "version": "1.1.0",
+  "builtUtc": "2026-12-25T09:23:35.5570598Z",
+  "buildClass": "public-preview",
+  "bundledTools": false,
+  "verifiedToolHashes": {
+    "deno.exe": "428008ea031e5de664a50d321e1f628bde45d6d40d333e861868b1af412340b2",
+    "ffmpeg.exe": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07",
+    "ffprobe.exe": "df0199f606faa88e9ad192732a7c3987acfb647663534c297772e17730611a08",
+    "yt-dlp.exe": "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6"
+  },
   "signed": false,
-  "cargoLockSha256": "ad8e90b6c36d19a6b6289452b9394de86d1eb89bcffe59128eae1f9480d34135",
+  "cargoLockSha256": "363a941dfe0cc6b28f96be0785e5e4b74c75a5eb20454dd7f1d2b4b0155dbcc2",
   "rustc": [
     "rustc 1.101.0 (4fe83d837 2026-12-22)",
     "binary: rustc",
@@ -71,123 +78,9 @@
     ]
   },
   "executables": {
-    "deno.exe": {
-      "architecture": "Amd64",
-      "sha256": "428008ea031e5de664a50d321e1f628bde45d6d40d333e861868b1af412340b2",
-      "imports": [
-        "advapi32.dll",
-        "api-ms-win-core-synch-l1-2-0.dll",
-        "bcrypt.dll",
-        "bcryptprimitives.dll",
-        "combase.dll",
-        "crypt32.dll",
-        "dbghelp.dll",
-        "gdi32.dll",
-        "iphlpapi.dll",
-        "kernel32.dll",
-        "ntdll.dll",
-        "oleaut32.dll",
-        "opengl32.dll",
-        "psapi.dll",
-        "rstrtmgr.dll",
-        "setupapi.dll",
-        "shell32.dll",
-        "user32.dll",
-        "userenv.dll",
-        "winmm.dll",
-        "ws2_32.dll"
-      ]
-    },
-    "ffmpeg.exe": {
-      "architecture": "Amd64",
-      "sha256": "ed8f66cb877087a96f5bbb40a2944f0e764f2ad8870d5cb647360d912e62bc07",
-      "imports": [
-        "advapi32.dll",
-        "api-ms-win-crt-conio-l1-1-0.dll",
-        "api-ms-win-crt-convert-l1-1-0.dll",
-        "api-ms-win-crt-environment-l1-1-0.dll",
-        "api-ms-win-crt-filesystem-l1-1-0.dll",
-        "api-ms-win-crt-heap-l1-1-0.dll",
-        "api-ms-win-crt-locale-l1-1-0.dll",
-        "api-ms-win-crt-math-l1-1-0.dll",
-        "api-ms-win-crt-multibyte-l1-1-0.dll",
-        "api-ms-win-crt-private-l1-1-0.dll",
-        "api-ms-win-crt-runtime-l1-1-0.dll",
-        "api-ms-win-crt-stdio-l1-1-0.dll",
-        "api-ms-win-crt-string-l1-1-0.dll",
-        "api-ms-win-crt-time-l1-1-0.dll",
-        "api-ms-win-crt-utility-l1-1-0.dll",
-        "avicap32.dll",
-        "avrt.dll",
-        "bcrypt.dll",
-        "crypt32.dll",
-        "gdi32.dll",
-        "iphlpapi.dll",
-        "kernel32.dll",
-        "msimg32.dll",
-        "ncrypt.dll",
-        "ole32.dll",
-        "oleaut32.dll",
-        "secur32.dll",
-        "shell32.dll",
-        "shlwapi.dll",
-        "user32.dll",
-        "winmm.dll",
-        "wldap32.dll",
-        "ws2_32.dll"
-      ]
-    },
-    "ffprobe.exe": {
-      "architecture": "Amd64",
-      "sha256": "df0199f606faa88e9ad192732a7c3987acfb647663534c297772e17730611a08",
-      "imports": [
-        "advapi32.dll",
-        "api-ms-win-crt-convert-l1-1-0.dll",
-        "api-ms-win-crt-environment-l1-1-0.dll",
-        "api-ms-win-crt-filesystem-l1-1-0.dll",
-        "api-ms-win-crt-heap-l1-1-0.dll",
-        "api-ms-win-crt-locale-l1-1-0.dll",
-        "api-ms-win-crt-math-l1-1-0.dll",
-        "api-ms-win-crt-multibyte-l1-1-0.dll",
-        "api-ms-win-crt-private-l1-1-0.dll",
-        "api-ms-win-crt-runtime-l1-1-0.dll",
-        "api-ms-win-crt-stdio-l1-1-0.dll",
-        "api-ms-win-crt-string-l1-1-0.dll",
-        "api-ms-win-crt-time-l1-1-0.dll",
-        "api-ms-win-crt-utility-l1-1-0.dll",
-        "avicap32.dll",
-        "avrt.dll",
-        "bcrypt.dll",
-        "crypt32.dll",
-        "gdi32.dll",
-        "iphlpapi.dll",
-        "kernel32.dll",
-        "msimg32.dll",
-        "ncrypt.dll",
-        "ole32.dll",
-        "oleaut32.dll",
-        "secur32.dll",
-        "shell32.dll",
-        "shlwapi.dll",
-        "user32.dll",
-        "winmm.dll",
-        "wldap32.dll",
-        "ws2_32.dll"
-      ]
-    },
-    "yt-dlp.exe": {
-      "architecture": "Amd64",
-      "sha256": "4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6",
-      "imports": [
-        "advapi32.dll",
-        "kernel32.dll",
-        "msvcrt.dll",
-        "user32.dll"
-      ]
-    },
     "VideoHaler.exe": {
       "architecture": "Amd64",
-      "sha256": "92db05a19d16611241dc9502f20a8aa7bf057ab4dfc478162015fa565c052797",
+      "sha256": "81ea4841ebeba4c7915bbe4a3fccd240a1b6c28533ffc436660930389fcf6e03",
       "imports": [
         "advapi32.dll",
         "api-ms-win-core-synch-l1-2-0.dll",
@@ -209,9 +102,9 @@
         "ws2_32.dll"
       ]
     },
-    "VideoHaler-Setup-1.0.0-x64.exe": {
+    "VideoHaler-Setup-1.1.0-x64.exe": {
       "architecture": "I386",
-      "sha256": "8b2c08828b57d6018345d19169a9fb3cf7183ea049c488c3214d8de1840a2b5d",
+      "sha256": "85263d3ae3b306563661fac44274fce537f3ba061c7750335b137e11ea5d4340",
       "imports": [
         "advapi32.dll",
         "comctl32.dll",

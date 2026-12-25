@@ -1,0 +1,28 @@
+Lettertypen en pictogrammen in VideoHaler
+
+De vier lettertypen van epaint_default_fonts 0.33.3 zijn ongewijzigd
+ingesloten. De bijbehorende volledige licentieteksten zijn opgenomen in
+rust.txt bij de vermelding van epaint_default_fonts. De namen en versies
+komen uit de lettertypebestanden en de meegeleverde licentieteksten.
+
+Ubuntu-Light.ttf 0.83
+Copyright 2011 Canonical Ltd.  Licensed under the Ubuntu Font Licence 1.0
+Dalton Maag Ltd
+UFL.txt
+
+NotoEmoji-Regular.ttf 1.05 uh
+Copyright 2013 Google Inc. All Rights Reserved.
+Monotype Imaging Inc.
+SIL Open Font License 1.1, OFL.txt
+
+Hack-Regular.ttf 3.003
+Copyright (c) 2018 Source Foundry Authors / Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved.
+Hack-Regular.txt bevat de MIT-licentie en de Bitstream Vera-voorwaarden,
+inclusief de gereserveerde namen. De bijdragen aan DejaVu zijn publiek domein.
+
+emoji-icon-font.ttf 1.1
+Copyright (c) 2014 John Slegers
+MIT License, emoji-icon-font-mit-license.txt
+
+Het eigen VideoHaler-pictogram is getekend met het script assets/icon.ps1.
+Het valt buiten de licenties van deze lettertypen.

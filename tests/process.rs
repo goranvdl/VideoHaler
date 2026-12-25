@@ -11,6 +11,7 @@ use std::{
 use tempfile::{TempDir, tempdir};
 use videohaler::{
     engine::{self, Event, Mode, Outcome, Tools},
+    i18n::tr,
     process::{self, Timeout},
 };
 use windows_sys::Win32::{
@@ -114,9 +115,9 @@ fn cancellation_stops_only_its_own_tree() {
         .spawn()
         .unwrap();
     for (scenario, phase) in [
-        ("metadata", "Informatie ophalen"),
-        ("transfer", "Video downloaden"),
-        ("merge", "Samenvoegen"),
+        ("metadata", tr("Fetching information", "Informatie ophalen")),
+        ("transfer", tr("Downloading video", "Video downloaden")),
+        ("merge", tr("Merging", "Samenvoegen")),
     ] {
         let work = fixture.work(scenario);
         let stop = AtomicBool::new(false);
@@ -136,7 +137,10 @@ fn cancellation_stops_only_its_own_tree() {
             });
             fixture.engine(&work, &stop, &mut events).unwrap_err()
         });
-        assert!(error.starts_with("Geannuleerd"), "{scenario}: {error}");
+        assert!(
+            error.starts_with(tr("Cancelled", "Geannuleerd")),
+            "{scenario}: {error}"
+        );
         assert!(
             events
                 .iter()
@@ -172,7 +176,7 @@ fn timeout_or_early_exit_closes_inherited_pipes() {
         );
         assert!(before.elapsed() < Duration::from_secs(8));
         match case {
-            "timeout" => assert!(result.unwrap_err().contains("Time-out")),
+            "timeout" => assert!(result.unwrap_err().contains(tr("Timeout", "Time-out"))),
             "orphan" => assert!(!result.unwrap().success),
             _ => {
                 let output = result.unwrap();
@@ -190,15 +194,18 @@ fn timeout_or_early_exit_closes_inherited_pipes() {
 fn progress_or_file_notification_is_never_success_by_itself() {
     let fixture = Fixture::new();
     for (scenario, expected) in [
-        ("bad-info", "broninformatie"),
-        ("bad-probe", "mediabestand"),
-        ("exit-after-100", "mislukt"),
-        ("outside", "mediabestand"),
-        ("empty", "mediabestand"),
-        ("executable", "mediabestand"),
-        ("diskfull", "schijf is vol"),
-        ("denied", "schrijfrechten"),
-        ("merge-fails", "Samenvoegen is mislukt"),
+        ("bad-info", tr("source information", "broninformatie")),
+        ("bad-probe", tr("media file", "mediabestand")),
+        ("exit-after-100", tr("failed", "mislukt")),
+        ("outside", tr("media file", "mediabestand")),
+        ("empty", tr("media file", "mediabestand")),
+        ("executable", tr("media file", "mediabestand")),
+        ("diskfull", tr("disk is full", "schijf is vol")),
+        ("denied", tr("write permission", "schrijfrechten")),
+        (
+            "merge-fails",
+            tr("Merging failed", "Samenvoegen is mislukt"),
+        ),
     ] {
         let work = fixture.work(scenario);
         let mut log = Vec::new();

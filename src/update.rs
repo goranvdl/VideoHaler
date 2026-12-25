@@ -1,10 +1,15 @@
 //! De UI houdt één beheerder aan. Controleren mag tijdens een download, wisselen
 //! gebeurt op de achtergrond onder de startblokkade van de wachtrij.
 mod github;
+pub(crate) mod labels;
 mod probe;
 mod verify;
 
 use crate::storage::atomic_write;
+use labels::{
+    ACTIVE, BASE_ACTIVE, BLOCKED, DAMAGED_STATE, ENGINE_CHANGED, INCOMPLETE, INVALID,
+    MISSING_ENGINE, NO_PREVIOUS, RESTORED, STAGED, STORAGE, UP_TO_DATE,
+};
 use serde::{Deserialize, Serialize};
 use std::{
     collections::BTreeMap,
@@ -19,9 +24,6 @@ const BINARY: &str = "yt-dlp.exe";
 const SUMS: &str = "SHA2-256SUMS";
 const SIGNATURE: &str = "SHA2-256SUMS.sig";
 const STATE: &str = "active.json";
-const STORAGE: &str =
-    "Kan de lokale updatemap niet veilig bijwerken. Controleer ruimte en rechten.";
-const INVALID: &str = "Ongeldige of oudere update geweigerd.";
 
 fn now() -> u64 {
     SystemTime::now()
@@ -113,15 +115,14 @@ impl Manager {
         if !regular(&self.root, true) || !regular(&path, false) {
             return Err(STORAGE.into());
         }
-        let mut state: State = serde_json::from_slice(&read_file(&path, 8192)?).map_err(
-            |_| "Lokale updategegevens zijn beschadigd. De meegeleverde versie is actief.",
-        )?;
+        let mut state: State =
+            serde_json::from_slice(&read_file(&path, 8192)?).map_err(|_| DAMAGED_STATE)?;
         let base_key = version_key(&self.base_version);
         if let Some(active) = &state.active {
             if version_key(active) <= base_key {
                 state.active = None;
                 state.previous = None;
-                self.notice = "De meegeleverde versie van yt-dlp is actief.".into();
+                self.notice = BASE_ACTIVE.into();
             } else {
                 self.current = self.root.join(active).join(BINARY);
             }
@@ -150,8 +151,7 @@ impl Manager {
             && self.test(&pending).is_err()
         {
             self.state.pending = None;
-            self.notice =
-                "Onvolledige update overgeslagen. De huidige versie blijft actief.".into();
+            self.notice = INCOMPLETE.into();
             self.save(&self.state)?;
         }
         Ok(())
@@ -199,7 +199,7 @@ impl Manager {
     fn verified(&self, version: &str) -> Result<(PathBuf, String), String> {
         if version == self.base_version {
             if !self.base.symlink_metadata().is_ok_and(|m| m.is_file()) {
-                return Err("yt-dlp ontbreekt. Voer de installatie opnieuw uit.".into());
+                return Err(MISSING_ENGINE.into());
             }
             let hashes: serde_json::Value =
                 serde_json::from_str(include_str!("../installer/hashes.json"))
@@ -227,7 +227,7 @@ impl Manager {
             .get(version)
             .is_some_and(|expected| expected != &hash)
         {
-            return Err("De versie van yt-dlp is na de controle veranderd.".into());
+            return Err(ENGINE_CHANGED.into());
         }
         Ok((path, hash))
     }
@@ -255,12 +255,11 @@ impl Manager {
         let github = github::Github::new()?;
         let version = github.latest()?;
         if version_key(&version) <= version_key(self.version()) {
-            self.notice = "Er is geen nieuwere downloadengine beschikbaar.".into();
+            self.notice = UP_TO_DATE.into();
             return Ok(false);
         }
         if self.state.blocked.as_deref().and_then(version_key) >= version_key(&version) {
-            self.notice =
-                "De teruggezette versie blijft actief tot een nieuwere update verschijnt.".into();
+            self.notice = BLOCKED.into();
             return Ok(false);
         }
         let package = github.download(&version)?;
@@ -299,7 +298,7 @@ impl Manager {
         next.pending = Some(version.into());
         self.save(&next)?;
         self.state = next;
-        self.notice = "Update gecontroleerd. De wissel volgt zodra de wachtrij vrij is.".into();
+        self.notice = STAGED.into();
         Ok(())
     }
 
@@ -322,13 +321,13 @@ impl Manager {
         self.save(&next)?;
         self.state = next;
         self.current = path;
-        self.notice = format!("yt-dlp {version} is actief.");
+        self.notice = ACTIVE.with(&version);
         Ok(())
     }
 
     pub fn rollback(&mut self) -> Result<(), String> {
         if !self.can_rollback() {
-            return Err("Er is geen eerdere versie beschikbaar.".into());
+            return Err(NO_PREVIOUS.into());
         }
         let base = self.base_version.clone();
         let previous = self.state.previous.clone().unwrap_or_else(|| base.clone());
@@ -349,7 +348,7 @@ impl Manager {
         self.save(&next)?;
         self.current = path;
         self.state = next;
-        self.notice = format!("yt-dlp {version} is hersteld.");
+        self.notice = RESTORED.with(&version);
         Ok(())
     }
 
